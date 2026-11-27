@@ -13,6 +13,13 @@ import { useRoadmapStore } from "@/store/roadmap-store";
 const shortLabels: Record<string, string> = {
   backend: "Backend",
   "ai-engineer": "AI Engineer",
+  dsa: "DSA",
+};
+
+const compactLabels: Record<string, string> = {
+  backend: "BE",
+  "ai-engineer": "AI",
+  dsa: "DSA",
 };
 
 type TrackSwitcherProps = {
@@ -28,6 +35,7 @@ export function TrackSwitcher({ variant = "masthead", className }: TrackSwitcher
   const reduceMotion = useReducedMotion();
 
   const slugs = tracks.map((track) => track.slug);
+  const count = Math.max(1, tracks.length);
   const pathSlug = trackSlugFromPathname(pathname, slugs);
   const activeSlug = pathSlug ?? snapshotSlug;
   const activeTrack = tracks.find((track) => track.slug === activeSlug) ?? tracks[0];
@@ -51,6 +59,7 @@ export function TrackSwitcher({ variant = "masthead", className }: TrackSwitcher
           slugs,
         );
         const shortLabel = shortLabels[track.slug] ?? track.title;
+        const compactLabel = compactLabels[track.slug] ?? shortLabel.slice(0, 3);
 
         return (
           <Link
@@ -61,7 +70,7 @@ export function TrackSwitcher({ variant = "masthead", className }: TrackSwitcher
               active ? `${track.title}, current track` : `Switch to ${track.title}`
             }
             className={cn(
-              "relative z-10 flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[3px] px-2 font-mono text-micro tracking-[0.08em] uppercase transition-colors duration-150",
+              "relative z-10 flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[3px] px-1.5 font-mono text-micro tracking-[0.08em] uppercase transition-colors duration-150 lg:px-2",
               variant === "mobile" ? "h-11" : "h-9",
               active ? "text-ink" : "text-ink-muted hover:text-ink",
             )}
@@ -72,8 +81,8 @@ export function TrackSwitcher({ variant = "masthead", className }: TrackSwitcher
                 layoutId={`track-switcher-indicator-${variant}`}
                 className="absolute inset-y-0.5 rounded-[3px] bg-chrome-indicator"
                 style={{
-                  left: `calc(${index * 50}% + 2px)`,
-                  width: "calc(50% - 4px)",
+                  left: `calc(${(index * 100) / count}% + 2px)`,
+                  width: `calc(${100 / count}% - 4px)`,
                 }}
                 transition={
                   reduceMotion ? { duration: 0 } : { duration: 0.15, ease: ease.out }
@@ -88,11 +97,20 @@ export function TrackSwitcher({ variant = "masthead", className }: TrackSwitcher
               strokeWidth={2}
               showValue={false}
               accent={`var(--track-${track.slug}, var(--phase-1))`}
-              className="relative z-10"
+              className="relative z-10 shrink-0"
             />
-            <span className="relative z-10 min-w-0 truncate">
-              {variant === "mobile" ? track.title : shortLabel}
-            </span>
+            {variant === "mobile" ? (
+              <span className="relative z-10 min-w-0 truncate">{shortLabel}</span>
+            ) : (
+              <>
+                <span className="relative z-10 min-w-0 truncate lg:hidden">
+                  {compactLabel}
+                </span>
+                <span className="relative z-10 hidden min-w-0 truncate lg:inline">
+                  {shortLabel}
+                </span>
+              </>
+            )}
           </Link>
         );
       })}

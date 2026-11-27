@@ -1,6 +1,7 @@
+import { phaseColorSlot, type PhaseColorSlot } from "@/lib/phase-color";
 import { cn } from "@/lib/utils";
 
-export type PhaseNumber = 1 | 2 | 3 | 4 | 5;
+export type PhaseNumber = number;
 
 export type WeekSegment = {
   phase: PhaseNumber;
@@ -21,7 +22,7 @@ const phaseTick = {
   3: "bg-phase-3",
   4: "bg-phase-4",
   5: "bg-phase-5",
-} satisfies Record<PhaseNumber, string>;
+} satisfies Record<PhaseColorSlot, string>;
 
 const phaseTickMuted = {
   1: "bg-phase-1/20",
@@ -29,7 +30,7 @@ const phaseTickMuted = {
   3: "bg-phase-3/20",
   4: "bg-phase-4/20",
   5: "bg-phase-5/20",
-} satisfies Record<PhaseNumber, string>;
+} satisfies Record<PhaseColorSlot, string>;
 
 export function WeekRuler({
   segments,
@@ -66,6 +67,7 @@ export function WeekRuler({
         {weeks.map((week, index) => {
           const done = index < whole;
           const partial = index === whole ? fraction : 0;
+          const slot = phaseColorSlot(week.phase);
           return (
             <span
               key={`${week.phase}-${week.ordinal}`}
@@ -78,13 +80,13 @@ export function WeekRuler({
               }`}
               className={cn(
                 "relative min-w-0 overflow-hidden transition-colors duration-200",
-                done ? phaseTick[week.phase] : phaseTickMuted[week.phase],
+                done ? phaseTick[slot] : phaseTickMuted[slot],
               )}
             >
               {partial > 0 ? (
                 <span
                   aria-hidden="true"
-                  className={cn("absolute inset-y-0 left-0", phaseTick[week.phase])}
+                  className={cn("absolute inset-y-0 left-0", phaseTick[slot])}
                   style={{ width: `${partial * 100}%` }}
                 />
               ) : null}

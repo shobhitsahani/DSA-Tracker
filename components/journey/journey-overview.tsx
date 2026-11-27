@@ -51,21 +51,24 @@ export function JourneyOverview({ snapshots }: { snapshots: RoadmapSnapshot[] })
     <div className="pt-8 md:pt-12">
       <header className="border-b border-hairline pb-10">
         <p className="font-mono text-micro tracking-[0.16em] text-phase-1 uppercase">
-          Journey / both tracks
+          Journey / all tracks
         </p>
         <h1 className="mt-3 max-w-3xl font-display text-display-sm leading-[0.98] font-semibold tracking-[-0.045em] text-balance md:text-display">
-          Two tracks, one field plan<span className="text-phase-1">.</span>
+          {snapshots.length === 2 ? "Two tracks" : `${snapshots.length} tracks`}, one
+          field plan<span className="text-phase-1">.</span>
         </h1>
         <p className="mt-4 max-w-2xl font-sans text-body-lg leading-relaxed text-ink-muted">
-          The Backend track builds the foundation. The AI track reuses it, then adds
-          retrieval, evaluation, and production systems. Progress stays separate per
-          track.
+          Track progress stays separate per curriculum, while shared prerequisite topics
+          bridge automatically across tracks.
         </p>
       </header>
 
       <section
         aria-labelledby="tracks-heading"
-        className="grid gap-4 border-b border-hairline py-8 md:grid-cols-2"
+        className={cn(
+          "grid gap-4 border-b border-hairline py-8 md:grid-cols-2",
+          snapshots.length >= 3 && "lg:grid-cols-3",
+        )}
       >
         <h2 id="tracks-heading" className="sr-only">
           Tracks

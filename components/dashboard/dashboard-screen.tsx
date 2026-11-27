@@ -31,6 +31,7 @@ import {
   roadmapProgress,
   startOfLocalDay,
 } from "@/lib/progress";
+import { phaseColorVar } from "@/lib/phase-color";
 import { cn } from "@/lib/utils";
 import { useRoadmapStore } from "@/store/roadmap-store";
 import type { ActivityKind, PhaseWithTopics, Topic } from "@/types/roadmap";
@@ -96,7 +97,7 @@ export function DashboardScreen() {
         phase: String(phase.order).padStart(2, "0"),
         title: phase.title,
         percent: Math.round(phaseProgress(phase).percent),
-        fill: `var(--phase-${phase.order})`,
+        fill: phaseColorVar(phase.order),
       })),
     [phases],
   );

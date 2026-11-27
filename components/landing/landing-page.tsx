@@ -144,7 +144,9 @@ export function LandingPage({ mode, tracks, snapshots }: LandingPageProps) {
     snapshots.map((snapshot) => [snapshot.track.slug, snapshot]),
   );
   const combinedWeeks = tracks.reduce((sum, track) => sum + track.stats.totalWeeks, 0);
-  const [backendTrack, aiTrack] = tracks;
+  const creditedTrack = tracks.find((track) => track.sourceUrl || track.sourceTitle);
+  const hasEstimated = tracks.some((track) => track.estimated);
+  const trackCountLabel = tracks.length === 2 ? "Two tracks" : `${tracks.length} tracks`;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
@@ -168,24 +170,23 @@ export function LandingPage({ mode, tracks, snapshots }: LandingPageProps) {
         >
           <div className="lg:col-span-7">
             <p className="font-mono text-micro tracking-[0.2em] text-ink-subtle uppercase">
-              Two tracks · One path
+              {trackCountLabel} · One path
             </p>
             <h1
               id="landing-title"
               className="mt-4 font-display text-display-sm leading-[0.98] font-semibold tracking-[-0.045em] text-balance sm:text-display"
             >
-              Two tracks,
+              {trackCountLabel},
               <br />
               one field plan<span className="text-phase-1">.</span>
             </h1>
             <p className="mt-6 max-w-xl font-sans text-body-lg leading-relaxed text-ink-muted">
-              Backend Engineer is the fixed curriculum: language, APIs, data, production.
-              AI Engineer starts where that foundation ends — TypeScript, retrieval,
-              agents, and the systems you will actually be asked to ship. Take them in
-              order, or jump in where you already stand.
+              Structured curricula built for depth: Backend systems, AI engineering, and
+              algorithms. Progress stays separate per track, with shared prerequisites
+              linked automatically.
             </p>
             <p className="mt-5 font-mono text-micro tracking-[0.16em] text-ink-subtle uppercase">
-              Backend, then AI — the recommended path
+              Pick a track or follow the sequence
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
@@ -210,52 +211,31 @@ export function LandingPage({ mode, tracks, snapshots }: LandingPageProps) {
           </div>
 
           <aside
-            aria-label="The recommended path"
+            aria-label="Track sequence"
             className="self-start border border-hairline bg-panel p-6 lg:col-span-5"
           >
-            <p className="mt-5 font-mono text-micro tracking-[0.2em] text-ink-subtle uppercase">
-              Recommended path
+            <p className="font-mono text-micro tracking-[0.2em] text-ink-subtle uppercase">
+              Available tracks
             </p>
-            <ol className="mt-5">
-              <li className="flex items-baseline gap-4">
-                <span
-                  className="font-mono text-readout leading-none font-medium"
-                  style={{ color: "var(--track-backend)" }}
-                >
-                  1
-                </span>
-                <span>
-                  <span className="block font-sans text-body font-semibold text-ink">
-                    Backend Engineer
+            <ol className="mt-5 space-y-4">
+              {tracks.map((track, index) => (
+                <li key={track.slug} className="flex items-baseline gap-4">
+                  <span
+                    className="font-mono text-readout leading-none font-medium"
+                    style={{ color: accentFor(track.slug) }}
+                  >
+                    {index + 1}
                   </span>
-                  <span className="mt-1 block font-sans text-caption text-ink-muted">
-                    Ship services first. Every later topic assumes it.
+                  <span>
+                    <span className="block font-sans text-body font-semibold text-ink">
+                      {track.title}
+                    </span>
+                    <span className="mt-1 block font-sans text-caption text-ink-muted">
+                      {track.subtitle}
+                    </span>
                   </span>
-                </span>
-              </li>
-              <li
-                aria-hidden="true"
-                className="my-4 ml-6 border-l border-hairline-strong pl-4 font-mono text-micro tracking-[0.2em] text-ink-subtle"
-              >
-                THEN
-              </li>
-              <li className="flex items-baseline gap-4">
-                <span
-                  className="font-mono text-readout leading-none font-medium"
-                  style={{ color: "var(--track-ai-engineer)" }}
-                >
-                  2
-                </span>
-                <span>
-                  <span className="block font-sans text-body font-semibold text-ink">
-                    AI Engineer
-                  </span>
-                  <span className="mt-1 block font-sans text-caption text-ink-muted">
-                    Phase 01 mirrors your Backend progress and adds nothing new. Phases
-                    02–05 are the part that is actually AI.
-                  </span>
-                </span>
-              </li>
+                </li>
+              ))}
             </ol>
           </aside>
         </section>
@@ -276,28 +256,25 @@ export function LandingPage({ mode, tracks, snapshots }: LandingPageProps) {
               {combinedWeeks} weeks combined
             </p>
           </div>
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
-            {backendTrack ? (
+          <div
+            className={`mt-6 grid gap-6 md:grid-cols-2 ${
+              tracks.length >= 3 ? "lg:grid-cols-3" : ""
+            }`}
+          >
+            {tracks.map((track, index) => (
               <TrackPanel
-                track={backendTrack}
-                index={0}
+                key={track.slug}
+                track={track}
+                index={index}
                 mode={mode}
-                snapshot={snapshotBySlug.get(backendTrack.slug)}
+                snapshot={snapshotBySlug.get(track.slug)}
               />
-            ) : null}
-            {aiTrack ? (
-              <TrackPanel
-                track={aiTrack}
-                index={1}
-                mode={mode}
-                snapshot={snapshotBySlug.get(aiTrack.slug)}
-              />
-            ) : null}
+            ))}
           </div>
-          {aiTrack?.estimated ? (
+          {hasEstimated ? (
             <p className="mt-4 font-mono text-micro tracking-[0.08em] text-ink-subtle">
-              * All AI Engineer durations are estimates. Phase 01 is a zero-week
-              prerequisite mirrored from the Backend track.
+              * Estimated durations are based on typical study pace. Prerequisite phases
+              with 0w mirror completed topics from their source track.
             </p>
           ) : null}
         </section>
@@ -309,19 +286,23 @@ export function LandingPage({ mode, tracks, snapshots }: LandingPageProps) {
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-micro tracking-[0.1em] text-ink-subtle uppercase">
-            Source:{" "}
-            {aiTrack?.sourceUrl ? (
-              <a
-                href={aiTrack.sourceUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="text-ink underline-offset-4 hover:underline"
-              >
-                {aiTrack.sourceTitle ?? "AI Engineer Roadmap 2027"}
-              </a>
-            ) : (
-              aiTrack?.sourceTitle
-            )}
+            {creditedTrack ? (
+              <>
+                Source:{" "}
+                {creditedTrack.sourceUrl ? (
+                  <a
+                    href={creditedTrack.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="text-ink underline-offset-4 hover:underline"
+                  >
+                    {creditedTrack.sourceTitle ?? "Original curriculum"}
+                  </a>
+                ) : (
+                  creditedTrack.sourceTitle
+                )}
+              </>
+            ) : null}
           </p>
           <p className="font-mono text-micro tracking-[0.1em] text-ink-subtle uppercase">
             Guest-first · progress stored on this device

@@ -76,6 +76,7 @@ export function hexPalette(theme: ThemeName): ThemeHexPalette {
     trackAccent: {
       backend: toHex(tokens.tracks.backend.accent),
       "ai-engineer": toHex(tokens.tracks["ai-engineer"].accent),
+      dsa: toHex(tokens.tracks.dsa.accent),
     },
     phases: {
       backend: tokens.tracks.backend.phases.map(toHex) as [
@@ -86,6 +87,13 @@ export function hexPalette(theme: ThemeName): ThemeHexPalette {
         string,
       ],
       "ai-engineer": tokens.tracks["ai-engineer"].phases.map(toHex) as [
+        string,
+        string,
+        string,
+        string,
+        string,
+      ],
+      dsa: tokens.tracks.dsa.phases.map(toHex) as [
         string,
         string,
         string,

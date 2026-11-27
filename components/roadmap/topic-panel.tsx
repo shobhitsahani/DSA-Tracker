@@ -19,19 +19,12 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { topicStatusLabel } from "@/lib/format";
+import { phaseBadgeVariant, phaseColorVar } from "@/lib/phase-color";
 import { findTopic, topicProgress } from "@/lib/progress";
 import { buildTimeline } from "@/lib/timeline";
 import { useRoadmapStore } from "@/store/roadmap-store";
 import { useUiStore } from "@/store/ui-store";
 import type { Topic, TopicStatus } from "@/types/roadmap";
-
-const phaseBadgeVariants = [
-  "phase-1",
-  "phase-2",
-  "phase-3",
-  "phase-4",
-  "phase-5",
-] as const;
 
 export function TopicPanel() {
   const selectedTopicId = useUiStore((state) => state.selectedTopicId);
@@ -54,7 +47,8 @@ export function TopicPanel() {
 
   const { topic, phase } = found;
   const entry = timeline.entries.find((item) => item.topic.id === topic.id);
-  const badgeVariant = phaseBadgeVariants[(phase.order - 1) % 5] ?? "phase-1";
+  const badgeVariant = phaseBadgeVariant(phase.order);
+  const phaseAccent = phaseColorVar(phase.order);
   const progress = topicProgress(topic);
   const isPending = pending !== null;
 
@@ -65,7 +59,7 @@ export function TopicPanel() {
         className="flex flex-col"
         style={
           {
-            "--topic-accent": `var(--phase-${phase.order})`,
+            "--topic-accent": phaseAccent,
             "--topic-accent-contrast": "var(--phase-contrast)",
           } as React.CSSProperties
         }
@@ -111,7 +105,7 @@ export function TopicPanel() {
               label={`${topic.title} progress`}
               size={56}
               strokeWidth={2.5}
-              accent={`var(--phase-${phase.order})`}
+              accent={phaseAccent}
             />
             <dl className="grid flex-1 grid-cols-3 gap-3">
               <div>

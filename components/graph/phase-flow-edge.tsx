@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { type Edge } from "@xyflow/react";
 
+import { phaseColorVar } from "@/lib/phase-color";
+
 export type PhaseFlowEdgeData = {
   phaseOrder: number;
 };
@@ -39,8 +41,7 @@ export function PhaseFlowEdge({
 
   const d = `M ${sx} ${sy} C ${cp1x} ${sy} ${cp2x} ${ty} ${tx} ${ty}`;
 
-  const phaseOrder = Math.max(1, Math.min(5, data?.phaseOrder ?? 1));
-  const phaseColor = `var(--phase-${phaseOrder})`;
+  const phaseColor = phaseColorVar(data?.phaseOrder ?? 1);
 
   return (
     <path

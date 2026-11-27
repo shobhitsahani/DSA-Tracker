@@ -1,5 +1,6 @@
 "use client";
 
+import { phaseColorSlot, type PhaseColorSlot } from "@/lib/phase-color";
 import { cn } from "@/lib/utils";
 import type { PhaseWithTopics } from "@/types/roadmap";
 
@@ -23,7 +24,7 @@ const phaseTint = {
   3: "bg-phase-3/10",
   4: "bg-phase-4/10",
   5: "bg-phase-5/10",
-} satisfies Record<1 | 2 | 3 | 4 | 5, string>;
+} satisfies Record<PhaseColorSlot, string>;
 
 const phaseFill = {
   1: "bg-phase-1",
@@ -31,7 +32,7 @@ const phaseFill = {
   3: "bg-phase-3",
   4: "bg-phase-4",
   5: "bg-phase-5",
-} satisfies Record<1 | 2 | 3 | 4 | 5, string>;
+} satisfies Record<PhaseColorSlot, string>;
 
 const phaseText = {
   1: "text-phase-1",
@@ -39,7 +40,15 @@ const phaseText = {
   3: "text-phase-3",
   4: "text-phase-4",
   5: "text-phase-5",
-} satisfies Record<1 | 2 | 3 | 4 | 5, string>;
+} satisfies Record<PhaseColorSlot, string>;
+
+const phaseBorder = {
+  1: "border-[color-mix(in_oklch,var(--phase-1)_50%,transparent)]",
+  2: "border-[color-mix(in_oklch,var(--phase-2)_50%,transparent)]",
+  3: "border-[color-mix(in_oklch,var(--phase-3)_50%,transparent)]",
+  4: "border-[color-mix(in_oklch,var(--phase-4)_50%,transparent)]",
+  5: "border-[color-mix(in_oklch,var(--phase-5)_50%,transparent)]",
+} satisfies Record<PhaseColorSlot, string>;
 
 /**
  * The signature week measure: a per-week cell block with a "water level"
@@ -84,28 +93,31 @@ export function TimelineMeasure({
         className="grid gap-[2px]"
         style={{ gridTemplateColumns: `repeat(${cellCount}, minmax(0, 1fr))` }}
       >
-        {windows.map((entry) => (
-          <span
-            key={entry.phase.id}
-            title={`Phase ${entry.phase.order} · ${entry.phase.title} · W${String(entry.startWeek).padStart(2, "0")}–W${String(entry.endWeek).padStart(2, "0")}`}
-            className={cn(
-              "flex h-6 min-w-0 items-center overflow-hidden border-b px-1 whitespace-nowrap",
-              `border-[color-mix(in_oklch,var(--phase-${entry.phase.order})_50%,transparent)]`,
-              phaseText[entry.phase.order as 1 | 2 | 3 | 4 | 5],
-            )}
-            style={{
-              gridColumn: `${entry.startWeek} / span ${entry.endWeek - entry.startWeek + 1}`,
-            }}
-          >
-            <span className="truncate text-micro tracking-[0.14em] uppercase">
-              {String(entry.phase.order).padStart(2, "0")}
-              <span className="hidden text-micro tracking-[-0.02em] xl:inline">
-                {" "}
-                {entry.phase.title}
+        {windows.map((entry) => {
+          const slot = phaseColorSlot(entry.phase.order);
+          return (
+            <span
+              key={entry.phase.id}
+              title={`Phase ${entry.phase.order} · ${entry.phase.title} · W${String(entry.startWeek).padStart(2, "0")}–W${String(entry.endWeek).padStart(2, "0")}`}
+              className={cn(
+                "flex h-6 min-w-0 items-center overflow-hidden border-b px-1 whitespace-nowrap",
+                phaseBorder[slot],
+                phaseText[slot],
+              )}
+              style={{
+                gridColumn: `${entry.startWeek} / span ${entry.endWeek - entry.startWeek + 1}`,
+              }}
+            >
+              <span className="truncate text-micro tracking-[0.14em] uppercase">
+                {String(entry.phase.order).padStart(2, "0")}
+                <span className="hidden text-micro tracking-[-0.02em] xl:inline">
+                  {" "}
+                  {entry.phase.title}
+                </span>
               </span>
             </span>
-          </span>
-        ))}
+          );
+        })}
       </div>
 
       {/* Weekly cells with water-level fill */}
@@ -113,17 +125,17 @@ export function TimelineMeasure({
         {Array.from({ length: cellCount }, (_, index) => {
           const week = index + 1;
           const window = phaseAt(week);
-          const order = (window?.phase.order ?? 1) as 1 | 2 | 3 | 4 | 5;
+          const slot = phaseColorSlot(window?.phase.order ?? 1);
           const fillRatio = Math.max(0, Math.min(1, completedWeeks - index));
           return (
             <span
               key={week}
-              className={cn("relative min-w-0 flex-1 overflow-hidden", phaseTint[order])}
+              className={cn("relative min-w-0 flex-1 overflow-hidden", phaseTint[slot])}
             >
               <span
                 className={cn(
                   "absolute inset-x-0 bottom-0 transition-[height] duration-500 ease-out",
-                  phaseFill[order],
+                  phaseFill[slot],
                 )}
                 style={{ height: `${fillRatio * 100}%` }}
               />

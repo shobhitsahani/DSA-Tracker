@@ -5,7 +5,7 @@ import { DialogDescription } from "@/components/ui/dialog";
 
 export const SHORTCUTS: Array<{ keys: string; description: string }> = [
   { keys: "⌘ K", description: "Toggle the command palette" },
-  { keys: "Alt 1 / Alt 2", description: "Switch between tracks" },
+  { keys: "Alt 1–N", description: "Switch between tracks" },
   { keys: "1 / 2 / 3", description: "Go to Roadmap / Field log / Timeline" },
   { keys: "?", description: "Show this shortcut help" },
   { keys: "↑ ↓", description: "Move through palette results" },

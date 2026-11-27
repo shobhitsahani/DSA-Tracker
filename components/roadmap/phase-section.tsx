@@ -8,6 +8,11 @@ import { ProgressBar } from "@/components/progress-bar";
 import { ProgressRing } from "@/components/progress-ring";
 import { Badge } from "@/components/ui/badge";
 import { topicStatusLabel } from "@/lib/format";
+import {
+  phaseBadgeVariant,
+  phaseColorVar,
+  type PhaseBadgeVariant,
+} from "@/lib/phase-color";
 import { phaseProgress, topicProgress } from "@/lib/progress";
 import type { PhaseWithTopics, Topic } from "@/types/roadmap";
 
@@ -17,24 +22,17 @@ type PhaseSectionProps = {
   onOpenTopic: (topicId: string) => void;
 };
 
-const phaseBadgeVariants = [
-  "phase-1",
-  "phase-2",
-  "phase-3",
-  "phase-4",
-  "phase-5",
-] as const;
-
 export function PhaseSection({ phase, currentTopicId, onOpenTopic }: PhaseSectionProps) {
   const progress = phaseProgress(phase);
-  const badgeVariant = phaseBadgeVariants[(phase.order - 1) % 5] ?? "phase-1";
+  const badgeVariant = phaseBadgeVariant(phase.order);
+  const phaseAccent = phaseColorVar(phase.order);
 
   return (
     <section
       aria-labelledby={`phase-${phase.id}`}
       style={
         {
-          "--topic-accent": `var(--phase-${phase.order})`,
+          "--topic-accent": phaseAccent,
           "--topic-accent-contrast": "var(--phase-contrast)",
         } as React.CSSProperties
       }
@@ -67,7 +65,7 @@ export function PhaseSection({ phase, currentTopicId, onOpenTopic }: PhaseSectio
           <ProgressBar
             value={progress.percent}
             label={`${phase.title} progress`}
-            accent={`var(--phase-${phase.order})`}
+            accent={phaseAccent}
             trackClassName="mt-2"
           />
           <p className="mt-2 font-mono text-micro tracking-[0.08em] text-ink-subtle uppercase">
@@ -101,7 +99,7 @@ function TopicRow({
 }: {
   topic: Topic;
   phase: PhaseWithTopics;
-  badgeVariant: (typeof phaseBadgeVariants)[number];
+  badgeVariant: PhaseBadgeVariant;
   isCurrent: boolean;
   onOpen: () => void;
 }) {

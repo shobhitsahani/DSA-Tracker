@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { topicStatusLabel } from "@/lib/format";
+import { phaseBadgeVariant, phaseColorVar } from "@/lib/phase-color";
 import { topicProgress } from "@/lib/progress";
 import { useUiStore } from "@/store/ui-store";
 import type { Topic } from "@/types/roadmap";
@@ -37,7 +38,7 @@ export function TopicNode({ data }: TopicNodeProps) {
   return (
     <div
       className="relative w-[280px]"
-      style={{ "--node-accent": `var(--phase-${phaseOrder})` } as React.CSSProperties}
+      style={{ "--node-accent": phaseColorVar(phaseOrder) } as React.CSSProperties}
     >
       <Handle
         id="target-top"
@@ -71,12 +72,7 @@ export function TopicNode({ data }: TopicNodeProps) {
           <span className="font-mono text-caption text-ink-subtle tabular-nums">
             {String(phaseOrder).padStart(2, "0")}.{String(topic.order).padStart(2, "0")}
           </span>
-          <Badge
-            variant={
-              `phase-${phaseOrder}` as
-                "phase-1" | "phase-2" | "phase-3" | "phase-4" | "phase-5"
-            }
-          >
+          <Badge variant={phaseBadgeVariant(phaseOrder)}>
             {done ? "Done" : topicStatusLabel(topic.status)}
           </Badge>
         </div>

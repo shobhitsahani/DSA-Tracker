@@ -13,7 +13,7 @@ export const themeNames = ["black", "purple", "light"] as const;
 export type ThemeName = (typeof themeNames)[number];
 export const DEFAULT_THEME: ThemeName = "black";
 
-export const trackSlugs = ["backend", "ai-engineer"] as const;
+export const trackSlugs = ["backend", "ai-engineer", "dsa"] as const;
 export type TrackSlug = (typeof trackSlugs)[number];
 
 export type PhaseRamp = readonly [string, string, string, string, string];
@@ -144,6 +144,17 @@ export const themes: Record<ThemeName, ThemeTokens> = {
         ],
         phaseContrast: ON_DARK,
       },
+      dsa: {
+        accent: oklch(0.775, 0.125, 210),
+        phases: [
+          oklch(0.775, 0.125, 210),
+          oklch(0.76, 0.13, 155),
+          oklch(0.75, 0.12, 275),
+          oklch(0.81, 0.13, 85),
+          oklch(0.74, 0.15, 15),
+        ],
+        phaseContrast: ON_DARK,
+      },
     },
   },
 
@@ -208,6 +219,17 @@ export const themes: Record<ThemeName, ThemeTokens> = {
         ],
         phaseContrast: ON_DARK,
       },
+      dsa: {
+        accent: oklch(0.79, 0.13, 210),
+        phases: [
+          oklch(0.79, 0.13, 210),
+          oklch(0.78, 0.13, 155),
+          oklch(0.77, 0.13, 275),
+          oklch(0.83, 0.13, 85),
+          oklch(0.76, 0.15, 15),
+        ],
+        phaseContrast: ON_DARK,
+      },
     },
   },
 
@@ -269,6 +291,17 @@ export const themes: Record<ThemeName, ThemeTokens> = {
           oklch(0.47, 0.12, 45),
           oklch(0.34, 0.12, 20),
           oklch(0.42, 0.1, 350),
+        ],
+        phaseContrast: ON_LIGHT,
+      },
+      dsa: {
+        accent: oklch(0.445, 0.11, 210),
+        phases: [
+          oklch(0.445, 0.11, 210),
+          oklch(0.445, 0.105, 155),
+          oklch(0.45, 0.14, 275),
+          oklch(0.46, 0.125, 85),
+          oklch(0.46, 0.155, 15),
         ],
         phaseContrast: ON_LIGHT,
       },

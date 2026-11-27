@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { themeOptionLabels } from "@/lib/theme/config";
-import { themes, themeNames, type ThemeName } from "@/lib/theme/tokens";
+import { themes, themeNames, trackSlugs, type ThemeName } from "@/lib/theme/tokens";
 import { cn } from "@/lib/utils";
 
 function ThemeSwatch({ theme }: { theme: ThemeName }) {
@@ -41,16 +41,15 @@ function ThemeSwatch({ theme }: { theme: ThemeName }) {
         <span className="h-px w-3" style={{ backgroundColor: tokens.base.textFaint }} />
       </span>
       <span className="flex gap-1 p-1">
+        {trackSlugs.map((slug) => (
+          <span
+            key={slug}
+            className="h-4 w-1"
+            style={{ backgroundColor: tokens.tracks[slug].accent }}
+          />
+        ))}
         <span
-          className="h-4 w-1"
-          style={{ backgroundColor: tokens.tracks.backend.accent }}
-        />
-        <span
-          className="h-4 w-1"
-          style={{ backgroundColor: tokens.tracks["ai-engineer"].accent }}
-        />
-        <span
-          className="ml-auto h-4 w-5 rounded-[1px]"
+          className="ml-auto h-4 w-4 rounded-[1px]"
           style={{ backgroundColor: tokens.base.surface2 }}
         />
       </span>

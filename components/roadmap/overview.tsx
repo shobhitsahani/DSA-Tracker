@@ -7,6 +7,7 @@ import { TickingNumber } from "@/components/ticking-number";
 import { Badge } from "@/components/ui/badge";
 import { WeekRuler } from "@/components/week-ruler";
 import { formatWeeks } from "@/lib/format";
+import { phaseBadgeVariant, phaseColorSlot } from "@/lib/phase-color";
 import type { ProgressStats } from "@/lib/progress";
 import { useRoadmapStore } from "@/store/roadmap-store";
 import type { PhaseWithTopics, Topic } from "@/types/roadmap";
@@ -53,13 +54,7 @@ export function RoadmapOverview({
 
         <div className="mt-7 flex flex-wrap items-center gap-2">
           {phases.map((phase) => (
-            <Badge
-              key={phase.id}
-              variant={
-                `phase-${phase.order}` as
-                  "phase-1" | "phase-2" | "phase-3" | "phase-4" | "phase-5"
-              }
-            >
+            <Badge key={phase.id} variant={phaseBadgeVariant(phase.order)}>
               {String(phase.order).padStart(2, "0")} {phase.title} /{" "}
               {phaseWeeks.get(phase.id) ?? 0}w
             </Badge>
@@ -119,7 +114,7 @@ export function RoadmapOverview({
         <div className="mt-6 border-t border-hairline pt-5">
           <WeekRuler
             segments={phases.map((phase) => ({
-              phase: phase.order as 1 | 2 | 3 | 4 | 5,
+              phase: phaseColorSlot(phase.order),
               weeks: phaseWeeks.get(phase.id) ?? 0,
             }))}
             completedWeeks={progress.completedWeeks}

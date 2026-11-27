@@ -17,6 +17,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { formatDate } from "@/lib/format";
+import { phaseColorSlot, phaseColorVar, type PhaseColorSlot } from "@/lib/phase-color";
 import {
   buildTimeline,
   parseLocalDate,
@@ -34,6 +35,14 @@ const planStatusMeta = {
   behind: { label: "Behind", tone: "text-phase-4" },
   complete: { label: "Complete", tone: "text-phase-1" },
 } satisfies Record<PlanStatus, { label: string; tone: string }>;
+
+const phaseFill = {
+  1: "bg-phase-1",
+  2: "bg-phase-2",
+  3: "bg-phase-3",
+  4: "bg-phase-4",
+  5: "bg-phase-5",
+} satisfies Record<PhaseColorSlot, string>;
 
 const bandStatusMeta: Record<TopicTimelineStatus, { label: string; tone: string }> = {
   complete: { label: "DONE", tone: "text-phase-1" },
@@ -162,7 +171,9 @@ export function TimelineScreen() {
             <p className="text-ink-subtle">Weeks logged</p>
             <p className="mt-1 flex items-baseline gap-1 text-title-sm leading-none font-medium text-ink">
               <TickingNumber value={timeline.overall.completedWeeks} decimals={1} />
-              <span className="text-caption text-ink-subtle">/ 36</span>
+              <span className="text-caption text-ink-subtle">
+                / {timeline.totalWeeks}
+              </span>
             </p>
           </motion.div>
           <motion.div variants={revealItem}>
@@ -214,7 +225,7 @@ export function TimelineScreen() {
       <section className="border-b border-hairline py-8">
         <TimelineMeasure
           windows={windows}
-          totalWeeks={36}
+          totalWeeks={timeline.totalWeeks}
           completedWeeks={timeline.overall.completedWeeks}
           expectedWeek={timeline.expectedWeek}
         />
@@ -274,7 +285,7 @@ export function TimelineScreen() {
                     )}
                     style={{
                       gridColumn: `${entry.startWeek} / span ${entry.endWeek - entry.startWeek + 1}`,
-                      backgroundColor: `color-mix(in oklch, var(--phase-${entry.phase.order}) 10%, transparent)`,
+                      backgroundColor: `color-mix(in oklch, ${phaseColorVar(entry.phase.order)} 10%, transparent)`,
                     }}
                   >
                     <span
@@ -283,7 +294,7 @@ export function TimelineScreen() {
                         "absolute inset-y-0 left-0 transition-[width] duration-500 ease-out",
                         entry.status === "behind"
                           ? "bg-phase-4/70"
-                          : `bg-phase-${entry.phase.order}`,
+                          : phaseFill[phaseColorSlot(entry.phase.order)],
                       )}
                       style={{
                         width: `${Math.max(0, Math.min(100, entry.progress.percent))}%`,

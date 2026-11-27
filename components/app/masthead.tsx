@@ -61,7 +61,7 @@ export function Masthead() {
         </nav>
 
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
-          <TrackSwitcher className="hidden w-[176px] md:flex xl:w-[252px]" />
+          <TrackSwitcher className="hidden w-[164px] md:flex lg:w-[272px] xl:w-[316px]" />
           <span className="hidden max-w-48 truncate font-mono text-micro tracking-[0.12em] text-ink-subtle uppercase 2xl:inline">
             {track.subtitle}
           </span>
