@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { Suspense, type ReactNode } from "react";
+
+import { DSAShell } from "@/components/dsa/dsa-shell";
+import { FirstPaintSkeleton } from "@/components/skeletons/first-paint";
+import { getDSASnapshot } from "@/lib/dsa/server";
+import { DSAStoreProvider } from "@/store/dsa-store";
+
+export const metadata: Metadata = {
+  title: {
+    default: "DSA Roadmap",
+    template: "%s — DSA Roadmap",
+  },
+  description:
+    "19-phase Data Structures & Algorithms field manual with 180 curated problems, interactive visualizers, and spaced repetition.",
+};
+
+async function DSALayoutBoundary({ children }: { children: ReactNode }) {
+  const snapshot = await getDSASnapshot();
+
+  return (
+    <DSAStoreProvider initialSnapshot={snapshot}>
+      <DSAShell>{children}</DSAShell>
+    </DSAStoreProvider>
+  );
+}
+
+export default function DSALayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<FirstPaintSkeleton />}>
+      <DSALayoutBoundary>{children}</DSALayoutBoundary>
+    </Suspense>
+  );
+}
