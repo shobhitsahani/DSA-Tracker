@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, isDatabaseConfigured, isDatabaseUnavailableError } from "@/db";
 import {
   activity,
   phases,
@@ -17,6 +17,14 @@ import {
 import { RoadmapError } from "@/lib/errors";
 import { getOwnerId } from "@/lib/owner";
 import { deriveTopicStatus, roadmapProgress } from "@/lib/progress";
+import {
+  getLocalRoadmapSnapshot,
+  importLocalProgress,
+  resetLocalProgress,
+  setLocalStartDate,
+  setLocalSubtopicDone,
+  updateLocalTopicState,
+} from "@/lib/roadmap-local-store";
 import type {
   Activity,
   PhaseWithTopics,
@@ -27,6 +35,20 @@ import type {
   Topic,
   TopicStatus,
 } from "@/types/roadmap";
+
+async function withDualMode<T>(dbFn: () => Promise<T>, localFn: () => Promise<T>): Promise<T> {
+  if (!isDatabaseConfigured()) {
+    return localFn();
+  }
+  try {
+    return await dbFn();
+  } catch (error) {
+    if (isDatabaseUnavailableError(error)) {
+      return localFn();
+    }
+    throw error;
+  }
+}
 
 function toTrack(row: typeof tracks.$inferSelect): Track {
   return {
@@ -48,6 +70,15 @@ function toTrack(row: typeof tracks.$inferSelect): Track {
  * once and joining in memory keeps the query count flat as tracks are added.
  */
 export async function getRoadmapSnapshot(
+  trackSlug = "backend",
+): Promise<RoadmapSnapshot> {
+  return withDualMode(
+    () => getRoadmapSnapshotFromDb(trackSlug),
+    () => getLocalRoadmapSnapshot(trackSlug),
+  );
+}
+
+async function getRoadmapSnapshotFromDb(
   trackSlug = "backend",
 ): Promise<RoadmapSnapshot> {
   const ownerId = getOwnerId();
@@ -240,6 +271,13 @@ async function trackSlugForTopic(topicId: string): Promise<string> {
 }
 
 export async function setSubtopicDone(subtopicId: string, done: boolean) {
+  return withDualMode(
+    () => setSubtopicDoneInDb(subtopicId, done),
+    () => setLocalSubtopicDone(subtopicId, done),
+  );
+}
+
+async function setSubtopicDoneInDb(subtopicId: string, done: boolean) {
   const ownerId = getOwnerId();
   let trackSlug = "backend";
 
@@ -353,10 +391,20 @@ export async function setSubtopicDone(subtopicId: string, done: boolean) {
     await tx.insert(activity).values(activityRows);
   });
 
-  return getRoadmapSnapshot(trackSlug);
+  return getRoadmapSnapshotFromDb(trackSlug);
 }
 
 export async function updateTopicState(
+  topicId: string,
+  input: { notes?: string; status?: TopicStatus; clearOverride?: boolean },
+) {
+  return withDualMode(
+    () => updateTopicStateInDb(topicId, input),
+    () => updateLocalTopicState(topicId, input),
+  );
+}
+
+async function updateTopicStateInDb(
   topicId: string,
   input: { notes?: string; status?: TopicStatus; clearOverride?: boolean },
 ) {
@@ -386,10 +434,17 @@ export async function updateTopicState(
       },
     });
 
-  return getRoadmapSnapshot(await trackSlugForTopic(topicId));
+  return getRoadmapSnapshotFromDb(await trackSlugForTopic(topicId));
 }
 
 export async function setStartDate(trackSlug: string, startDate: string | null) {
+  return withDualMode(
+    () => setStartDateInDb(trackSlug, startDate),
+    () => setLocalStartDate(trackSlug, startDate),
+  );
+}
+
+async function setStartDateInDb(trackSlug: string, startDate: string | null) {
   const [track] = await db.select().from(tracks).where(eq(tracks.slug, trackSlug));
   if (!track) {
     throw new RoadmapError(`Unknown track "${trackSlug}".`, 404, "TRACK_NOT_FOUND");
@@ -404,10 +459,17 @@ export async function setStartDate(trackSlug: string, startDate: string | null) 
       set: { startDate, updatedAt: now },
     });
 
-  return getRoadmapSnapshot(track.slug);
+  return getRoadmapSnapshotFromDb(track.slug);
 }
 
 export async function resetProgress(trackSlug: string) {
+  return withDualMode(
+    () => resetProgressInDb(trackSlug),
+    () => resetLocalProgress(trackSlug),
+  );
+}
+
+async function resetProgressInDb(trackSlug: string) {
   const ownerId = getOwnerId();
   const [track] = await db.select().from(tracks).where(eq(tracks.slug, trackSlug));
   if (!track) {
@@ -478,10 +540,17 @@ export async function resetProgress(trackSlug: string) {
       });
   });
 
-  return getRoadmapSnapshot(track.slug);
+  return getRoadmapSnapshotFromDb(track.slug);
 }
 
 export async function importProgress(file: ProgressFile["data"]) {
+  return withDualMode(
+    () => importProgressInDb(file),
+    () => importLocalProgress(file),
+  );
+}
+
+async function importProgressInDb(file: ProgressFile["data"]) {
   const ownerId = getOwnerId();
   const [track] = await db.select().from(tracks).where(eq(tracks.slug, file.trackSlug));
   if (!track) {
@@ -622,5 +691,5 @@ export async function importProgress(file: ProgressFile["data"]) {
       });
   });
 
-  return getRoadmapSnapshot(track.slug);
+  return getRoadmapSnapshotFromDb(track.slug);
 }
