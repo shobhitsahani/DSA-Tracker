@@ -4,14 +4,17 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
+  real,
   serial,
   text,
   timestamp,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import type { MockInterviewResult } from "@/types/dsa";
 
 export const topicStatus = pgEnum("topic_status", ["not_started", "in_progress", "done"]);
 
@@ -246,3 +249,162 @@ export type UserSubtopicStateRow = typeof userSubtopicState.$inferSelect;
 export type ActivityRow = typeof activity.$inferSelect;
 export type TopicStatus = (typeof topicStatus.enumValues)[number];
 export type ActivityKind = (typeof activityKind.enumValues)[number];
+
+// ---------------------------------------------------------------------------
+// DSA Tracker Tables (additive)
+// ---------------------------------------------------------------------------
+
+export const dsaProblemStatus = pgEnum("dsa_problem_status", [
+  "unseen",
+  "attempted",
+  "solved_with_help",
+  "solved_clean",
+  "mastered",
+]);
+
+export const dsaRevisionOutcome = pgEnum("dsa_revision_outcome", [
+  "again",
+  "hard",
+  "good",
+  "easy",
+]);
+
+export const dsaUserProblemProgress = pgTable(
+  "dsa_user_problem_progress",
+  {
+    ownerId: text("owner_id").notNull(),
+    problemId: integer("problem_id").notNull(),
+    status: dsaProblemStatus("status").notNull().default("unseen"),
+    firstSolvedAt: timestamp("first_solved_at", { withTimezone: true }),
+    lastAttemptedAt: timestamp("last_attempted_at", { withTimezone: true }),
+    lastReviewedAt: timestamp("last_reviewed_at", { withTimezone: true }),
+    nextReviewAt: timestamp("next_review_at", { withTimezone: true }),
+    easeFactor: real("ease_factor").notNull().default(2.5),
+    intervalDays: integer("interval_days").notNull().default(0),
+    repetitionCount: integer("repetition_count").notNull().default(0),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    revisionCount: integer("revision_count").notNull().default(0),
+    personalNotes: text("personal_notes").notNull().default(""),
+    codeSnippet: text("code_snippet").notNull().default(""),
+    bookmarked: boolean("bookmarked").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.problemId] }),
+    index("dsa_problem_progress_owner_idx").on(table.ownerId),
+    index("dsa_problem_progress_review_idx").on(table.ownerId, table.nextReviewAt),
+  ],
+);
+
+export const dsaProblemAttempts = pgTable(
+  "dsa_problem_attempts",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    problemId: integer("problem_id").notNull(),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull(),
+    statusAfter: dsaProblemStatus("status_after").notNull(),
+    durationMinutes: integer("duration_minutes").notNull().default(0),
+    usedHint: boolean("used_hint").notNull().default(false),
+    passedAllTests: boolean("passed_all_tests").notNull().default(false),
+    language: text("language").notNull().default("python"),
+    complexityNotes: text("complexity_notes").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+  },
+  (table) => [
+    index("dsa_problem_attempts_owner_problem_idx").on(table.ownerId, table.problemId),
+    index("dsa_problem_attempts_owner_time_idx").on(table.ownerId, table.attemptedAt),
+  ],
+);
+
+export const dsaRevisionAttempts = pgTable(
+  "dsa_revision_attempts",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    problemId: integer("problem_id").notNull(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull(),
+    outcome: dsaRevisionOutcome("outcome").notNull(),
+    durationMinutes: integer("duration_minutes").notNull().default(0),
+    confidenceScore: integer("confidence_score").notNull().default(3),
+    nextReviewAt: timestamp("next_review_at", { withTimezone: true }).notNull(),
+    notes: text("notes").notNull().default(""),
+  },
+  (table) => [
+    index("dsa_revision_attempts_owner_problem_idx").on(table.ownerId, table.problemId),
+    index("dsa_revision_attempts_owner_time_idx").on(table.ownerId, table.reviewedAt),
+  ],
+);
+
+export const dsaLessonProgress = pgTable(
+  "dsa_lesson_progress",
+  {
+    ownerId: text("owner_id").notNull(),
+    lessonId: text("lesson_id").notNull(),
+    phaseOrder: integer("phase_order").notNull(),
+    completed: boolean("completed").notNull().default(false),
+    completedSections: jsonb("completed_sections").$type<string[]>().notNull().default([]),
+    lastVisitedAt: timestamp("last_visited_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    notes: text("notes").notNull().default(""),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.lessonId] }),
+    index("dsa_lesson_progress_owner_idx").on(table.ownerId),
+  ],
+);
+
+export const dsaDailyActivity = pgTable(
+  "dsa_daily_activity",
+  {
+    ownerId: text("owner_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    problemsSolved: integer("problems_solved").notNull().default(0),
+    problemsAttempted: integer("problems_attempted").notNull().default(0),
+    revisionsCompleted: integer("revisions_completed").notNull().default(0),
+    lessonsCompleted: integer("lessons_completed").notNull().default(0),
+    minutesStudied: integer("minutes_studied").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.date] }),
+    index("dsa_daily_activity_owner_idx").on(table.ownerId),
+  ],
+);
+
+export const dsaStudyGoals = pgTable("dsa_study_goals", {
+  ownerId: text("owner_id").primaryKey(),
+  dailyProblemTarget: integer("daily_problem_target").notNull().default(2),
+  weeklyProblemTarget: integer("weekly_problem_target").notNull().default(10),
+  dailyMinutesTarget: integer("daily_minutes_target").notNull().default(60),
+  targetDate: date("target_date", { mode: "string" }),
+  interviewFocus: text("interview_focus").notNull().default("general"),
+  preferredLanguage: text("preferred_language").notNull().default("python"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const dsaMockInterviews = pgTable(
+  "dsa_mock_interviews",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    durationMinutes: integer("duration_minutes").notNull(),
+    problemIds: jsonb("problem_ids").$type<number[]>().notNull(),
+    results: jsonb("results").$type<MockInterviewResult[]>().notNull().default([]),
+    overallScore: real("overall_score"),
+    notes: text("notes").notNull().default(""),
+  },
+  (table) => [
+    index("dsa_mock_interviews_owner_time_idx").on(table.ownerId, table.startedAt),
+  ],
+);
+
+export type DsaUserProblemProgressRow = typeof dsaUserProblemProgress.$inferSelect;
+export type DsaProblemAttemptRow = typeof dsaProblemAttempts.$inferSelect;
+export type DsaRevisionAttemptRow = typeof dsaRevisionAttempts.$inferSelect;
+export type DsaLessonProgressRow = typeof dsaLessonProgress.$inferSelect;
+export type DsaDailyActivityRow = typeof dsaDailyActivity.$inferSelect;
+export type DsaStudyGoalsRow = typeof dsaStudyGoals.$inferSelect;
+export type DsaMockInterviewRow = typeof dsaMockInterviews.$inferSelect;
