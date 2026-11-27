@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 
 import { db, isDatabaseConfigured, isDatabaseUnavailableError } from "@/db";
+import { getDSALessonById, getDSAProblemById } from "@/content/dsa";
 import {
   dsaDailyActivity,
   dsaLessonProgress,
@@ -201,7 +202,9 @@ async function replaceDSASnapshotInDb(snapshot: DSASnapshot): Promise<DSASnapsho
   const ownerId = getOwnerId();
   await db.transaction(async (tx) => {
     await Promise.all([
-      tx.delete(dsaUserProblemProgress).where(eq(dsaUserProblemProgress.ownerId, ownerId)),
+      tx
+        .delete(dsaUserProblemProgress)
+        .where(eq(dsaUserProblemProgress.ownerId, ownerId)),
       tx.delete(dsaProblemAttempts).where(eq(dsaProblemAttempts.ownerId, ownerId)),
       tx.delete(dsaRevisionAttempts).where(eq(dsaRevisionAttempts.ownerId, ownerId)),
       tx.delete(dsaLessonProgress).where(eq(dsaLessonProgress.ownerId, ownerId)),
@@ -326,8 +329,18 @@ async function replaceDSASnapshotInDb(snapshot: DSASnapshot): Promise<DSASnapsho
 }
 
 function assertValidProblemId(problemId: number) {
-  if (!Number.isInteger(problemId) || problemId < 1 || problemId > 180) {
-    throw new RoadmapError("Problem ID must be between 1 and 180.", 400, "INVALID_PROBLEM_ID");
+  if (!Number.isInteger(problemId) || !getDSAProblemById(problemId)) {
+    throw new RoadmapError(
+      "Problem ID must be between 1 and 180.",
+      400,
+      "INVALID_PROBLEM_ID",
+    );
+  }
+}
+
+function assertValidLessonId(lessonId: string) {
+  if (!getDSALessonById(lessonId)) {
+    throw new RoadmapError("Lesson not found.", 404, "NOT_FOUND");
   }
 }
 
@@ -354,7 +367,10 @@ export function applyProblemAttemptToSnapshot(
   if (!input.passedAllTests) {
     nextStatus = wasSolved ? prev.status : "attempted";
   } else if (input.usedHint) {
-    nextStatus = prev.status === "solved_clean" || prev.status === "mastered" ? prev.status : "solved_with_help";
+    nextStatus =
+      prev.status === "solved_clean" || prev.status === "mastered"
+        ? prev.status
+        : "solved_with_help";
   } else {
     nextStatus = prev.status === "mastered" ? "mastered" : "solved_clean";
   }
@@ -363,7 +379,9 @@ export function applyProblemAttemptToSnapshot(
   const firstSolvedAt = prev.firstSolvedAt ?? (isNewlySolved ? nowIso : null);
   const nextReviewAt =
     prev.nextReviewAt ??
-    (isProblemSolved(nextStatus) ? new Date(now.getTime() + 86_400_000).toISOString() : null);
+    (isProblemSolved(nextStatus)
+      ? new Date(now.getTime() + 86_400_000).toISOString()
+      : null);
 
   const attempt: ProblemAttempt = {
     id: randomUUID(),
@@ -394,7 +412,8 @@ export function applyProblemAttemptToSnapshot(
         firstSolvedAt,
         lastAttemptedAt: nowIso,
         nextReviewAt,
-        intervalDays: prev.intervalDays === 0 && isProblemSolved(nextStatus) ? 1 : prev.intervalDays,
+        intervalDays:
+          prev.intervalDays === 0 && isProblemSolved(nextStatus) ? 1 : prev.intervalDays,
         attemptCount: prev.attemptCount + 1,
       },
     },
@@ -408,7 +427,9 @@ export async function getDSASnapshot(): Promise<DSASnapshot> {
   return withDSADualMode(getDSASnapshotFromDb, () => readLocalDSASnapshot());
 }
 
-async function mutateDSA(updater: (current: DSASnapshot) => DSASnapshot): Promise<DSASnapshot> {
+async function mutateDSA(
+  updater: (current: DSASnapshot) => DSASnapshot,
+): Promise<DSASnapshot> {
   return withDSADualMode(
     async () => {
       const current = await getDSASnapshotFromDb();
@@ -450,7 +471,9 @@ export async function updateDSAProblemMeta(
     const isNewlySolved = !wasSolved && isProblemSolved(nextStatus);
 
     const dailyActivity = isNewlySolved
-      ? upsertDailyActivity(current.dailyActivity, localDayKey(now), { problemsSolved: 1 })
+      ? upsertDailyActivity(current.dailyActivity, localDayKey(now), {
+          problemsSolved: 1,
+        })
       : current.dailyActivity;
 
     return {
@@ -502,6 +525,7 @@ export async function updateDSALessonProgress(
     notes?: string;
   },
 ): Promise<DSASnapshot> {
+  assertValidLessonId(lessonId);
   return mutateDSA((current) => {
     const now = new Date();
     const nowIso = now.toISOString();
@@ -580,6 +604,9 @@ export async function createDSAMockInterview(input: {
   problemIds: number[];
   notes?: string;
 }): Promise<{ session: MockInterviewSession; snapshot: DSASnapshot }> {
+  for (const problemId of input.problemIds) {
+    assertValidProblemId(problemId);
+  }
   const session: MockInterviewSession = {
     id: randomUUID(),
     startedAt: new Date().toISOString(),

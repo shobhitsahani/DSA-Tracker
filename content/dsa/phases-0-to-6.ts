@@ -118,23 +118,28 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
         templateAnnotations: [
           {
             line: "freq[x] = freq.get(x, 0) + 1",
-            explanation: "Hash-map lookup and insertion in O(1) average time; avoids KeyError.",
+            explanation:
+              "Hash-map lookup and insertion in O(1) average time; avoids KeyError.",
           },
           {
             line: "unique = set(nums)",
-            explanation: "Builds a hash set in O(n) so subsequent `x in unique` checks run in O(1) average time.",
+            explanation:
+              "Builds a hash set in O(n) so subsequent `x in unique` checks run in O(1) average time.",
           },
           {
             line: "first = q.popleft() if q else None",
-            explanation: "collections.deque supports O(1) popleft/appendleft via doubly-linked blocks, unlike list.pop(0) which shifts n elements.",
+            explanation:
+              "collections.deque supports O(1) popleft/appendleft via doubly-linked blocks, unlike list.pop(0) which shifts n elements.",
           },
           {
             line: "heapq.heapify(heap)",
-            explanation: "Transforms a list into a valid min-heap in-place in O(n) time (faster than n repeated heappush calls).",
+            explanation:
+              "Transforms a list into a valid min-heap in-place in O(n) time (faster than n repeated heappush calls).",
           },
           {
             line: "ordered = sorted(nums)",
-            explanation: "Python's Timsort runs in O(n log n) worst-case and O(n) on already-sorted runs, without mutating `nums`.",
+            explanation:
+              "Python's Timsort runs in O(n log n) worst-case and O(n) on already-sorted runs, without mutating `nums`.",
           },
         ],
         complexityAnalysis: {
@@ -165,7 +170,8 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
         ],
         commonMistakes: [
           {
-            mistake: "Using `list.pop(0)` or `x in list` inside a loop and assuming it is O(1).",
+            mistake:
+              "Using `list.pop(0)` or `x in list` inside a loop and assuming it is O(1).",
             fix: "Use `collections.deque.popleft()` for O(1) queue pops and `set`/`dict` for O(1) membership tests.",
           },
           {
@@ -173,7 +179,8 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
             fix: "Iterate over a copy, build a new list, or use two-pointer write indices.",
           },
           {
-            mistake: "Forgetting that Python `list[l:r]` slicing copies `r - l` elements in O(r - l) time and space.",
+            mistake:
+              "Forgetting that Python `list[l:r]` slicing copies `r - l` elements in O(r - l) time and space.",
             fix: "Pass `(arr, left, right)` index bounds into recursive helpers instead of slicing.",
           },
         ],
@@ -197,7 +204,8 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
         id: "p0-topic-foundations",
         phaseId: "phase-0",
         title: "DSA Purpose & Asymptotic Analysis",
-        summary: "Why DSA matters in engineering & interviews, time/space complexity, Big-O/Omega/Theta, case analysis, growth classes, and amortized analysis.",
+        summary:
+          "Why DSA matters in engineering & interviews, time/space complexity, Big-O/Omega/Theta, case analysis, growth classes, and amortized analysis.",
         order: 1,
         estimatedMinutes: 35,
         resources: [
@@ -217,21 +225,66 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
           },
         ],
         subtopics: [
-          { id: "p0-sub-1", title: "What is DSA", order: 1, summary: "Organizing memory and step-by-step transformations to solve problems reliably." },
-          { id: "p0-sub-2", title: "Why companies test DSA", order: 2, summary: "Signal on problem decomposition, edge-case rigor, and complexity trade-offs." },
-          { id: "p0-sub-3", title: "Time complexity", order: 3, summary: "Counting dominant elementary operations as input size n grows." },
-          { id: "p0-sub-4", title: "Space complexity", order: 4, summary: "Auxiliary memory plus call-stack frames beyond the input." },
-          { id: "p0-sub-5", title: "Big-O, Big-Omega & Big-Theta", order: 5, summary: "Upper, lower, and tight asymptotic bounds." },
-          { id: "p0-sub-6", title: "Best, average & worst cases", order: 6, summary: "Input-dependent bounds vs randomized/expected bounds." },
-          { id: "p0-sub-7", title: "Constant, log, linear, quadratic & exponential complexity", order: 7, summary: "O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n) comparison table & constraints mapping." },
-          { id: "p0-sub-8", title: "Amortized analysis", order: 8, summary: "Average cost per operation over any worst-case sequence (e.g., dynamic array doubling)." },
+          {
+            id: "p0-sub-1",
+            title: "What is DSA",
+            order: 1,
+            summary:
+              "Organizing memory and step-by-step transformations to solve problems reliably.",
+          },
+          {
+            id: "p0-sub-2",
+            title: "Why companies test DSA",
+            order: 2,
+            summary:
+              "Signal on problem decomposition, edge-case rigor, and complexity trade-offs.",
+          },
+          {
+            id: "p0-sub-3",
+            title: "Time complexity",
+            order: 3,
+            summary: "Counting dominant elementary operations as input size n grows.",
+          },
+          {
+            id: "p0-sub-4",
+            title: "Space complexity",
+            order: 4,
+            summary: "Auxiliary memory plus call-stack frames beyond the input.",
+          },
+          {
+            id: "p0-sub-5",
+            title: "Big-O, Big-Omega & Big-Theta",
+            order: 5,
+            summary: "Upper, lower, and tight asymptotic bounds.",
+          },
+          {
+            id: "p0-sub-6",
+            title: "Best, average & worst cases",
+            order: 6,
+            summary: "Input-dependent bounds vs randomized/expected bounds.",
+          },
+          {
+            id: "p0-sub-7",
+            title: "Constant, log, linear, quadratic & exponential complexity",
+            order: 7,
+            summary:
+              "O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n) comparison table & constraints mapping.",
+          },
+          {
+            id: "p0-sub-8",
+            title: "Amortized analysis",
+            order: 8,
+            summary:
+              "Average cost per operation over any worst-case sequence (e.g., dynamic array doubling).",
+          },
         ],
       },
       {
         id: "p0-topic-recursion",
         phaseId: "phase-0",
         title: "Recursion, Iteration & Mutability",
-        summary: "Call stack mechanics, base cases, converting recursion to iteration, and Python reference semantics.",
+        summary:
+          "Call stack mechanics, base cases, converting recursion to iteration, and Python reference semantics.",
         order: 2,
         estimatedMinutes: 25,
         resources: [
@@ -244,17 +297,41 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
           },
         ],
         subtopics: [
-          { id: "p0-sub-9", title: "Recursion fundamentals", order: 9, summary: "Base case, recursive step, call stack frames, and state shrinking." },
-          { id: "p0-sub-10", title: "Iteration vs recursion", order: 10, summary: "Trade-offs in readability, stack memory, and Python's recursion limit." },
-          { id: "p0-sub-18", title: "Mutable vs immutable", order: 11, summary: "Lists/dicts/sets vs ints/strings/tuples; aliasing and shallow vs deep copies." },
-          { id: "p0-sub-19", title: "Debugging & test cases", order: 12, summary: "Tracing invariants, boundary inputs (empty, single, duplicates, negatives), and assertions." },
+          {
+            id: "p0-sub-9",
+            title: "Recursion fundamentals",
+            order: 9,
+            summary: "Base case, recursive step, call stack frames, and state shrinking.",
+          },
+          {
+            id: "p0-sub-10",
+            title: "Iteration vs recursion",
+            order: 10,
+            summary:
+              "Trade-offs in readability, stack memory, and Python's recursion limit.",
+          },
+          {
+            id: "p0-sub-18",
+            title: "Mutable vs immutable",
+            order: 11,
+            summary:
+              "Lists/dicts/sets vs ints/strings/tuples; aliasing and shallow vs deep copies.",
+          },
+          {
+            id: "p0-sub-19",
+            title: "Debugging & test cases",
+            order: 12,
+            summary:
+              "Tracing invariants, boundary inputs (empty, single, duplicates, negatives), and assertions.",
+          },
         ],
       },
       {
         id: "p0-topic-python-containers",
         phaseId: "phase-0",
         title: "Core Python Containers & Complexity",
-        summary: "Internal mechanics and exact Big-O costs of Python lists, dicts, sets, tuples, stacks/queues, sorting, and heapq.",
+        summary:
+          "Internal mechanics and exact Big-O costs of Python lists, dicts, sets, tuples, stacks/queues, sorting, and heapq.",
         order: 3,
         estimatedMinutes: 35,
         resources: [
@@ -274,14 +351,58 @@ def complexity_toolkit_demo(nums: list[int]) -> dict[str, object]:
           },
         ],
         subtopics: [
-          { id: "p0-sub-11", title: "Python lists", order: 13, summary: "Dynamic array indexing O(1), append O(1) amortized, insert/pop(0) O(n)." },
-          { id: "p0-sub-12", title: "Python dicts", order: 14, summary: "Open-addressing hash table with O(1) average lookup/insert/delete." },
-          { id: "p0-sub-13", title: "Python sets", order: 15, summary: "Hash-backed unique collections supporting O(1) membership and set algebra." },
-          { id: "p0-sub-14", title: "Python tuples", order: 16, summary: "Immutable, hashable fixed sequences safe as dict keys." },
-          { id: "p0-sub-15", title: "Stacks & queues", order: 17, summary: "LIFO with list append/pop vs FIFO with collections.deque." },
-          { id: "p0-sub-16", title: "Sorting", order: 18, summary: "Timsort O(n log n) stability, key functions, and sort() vs sorted()." },
-          { id: "p0-sub-17", title: "heapq", order: 19, summary: "Binary min-heap operations: heapify O(n), heappush/heappop O(log n)." },
-          { id: "p0-sub-20", title: "Complexity comparison table & exercises", order: 20, summary: "Side-by-side operation cheat sheet and container-selection drills." },
+          {
+            id: "p0-sub-11",
+            title: "Python lists",
+            order: 13,
+            summary:
+              "Dynamic array indexing O(1), append O(1) amortized, insert/pop(0) O(n).",
+          },
+          {
+            id: "p0-sub-12",
+            title: "Python dicts",
+            order: 14,
+            summary: "Open-addressing hash table with O(1) average lookup/insert/delete.",
+          },
+          {
+            id: "p0-sub-13",
+            title: "Python sets",
+            order: 15,
+            summary:
+              "Hash-backed unique collections supporting O(1) membership and set algebra.",
+          },
+          {
+            id: "p0-sub-14",
+            title: "Python tuples",
+            order: 16,
+            summary: "Immutable, hashable fixed sequences safe as dict keys.",
+          },
+          {
+            id: "p0-sub-15",
+            title: "Stacks & queues",
+            order: 17,
+            summary: "LIFO with list append/pop vs FIFO with collections.deque.",
+          },
+          {
+            id: "p0-sub-16",
+            title: "Sorting",
+            order: 18,
+            summary:
+              "Timsort O(n log n) stability, key functions, and sort() vs sorted().",
+          },
+          {
+            id: "p0-sub-17",
+            title: "heapq",
+            order: 19,
+            summary:
+              "Binary min-heap operations: heapify O(n), heappush/heappop O(log n).",
+          },
+          {
+            id: "p0-sub-20",
+            title: "Complexity comparison table & exercises",
+            order: 20,
+            summary: "Side-by-side operation cheat sheet and container-selection drills.",
+          },
         ],
       },
     ],
@@ -380,15 +501,18 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         templateAnnotations: [
           {
             line: "if comp in seen:",
-            explanation: "Check before inserting `seen[x] = i` so an element cannot pair with itself.",
+            explanation:
+              "Check before inserting `seen[x] = i` so an element cannot pair with itself.",
           },
           {
             line: "counts = [0] * 26",
-            explanation: "Fixed-size frequency signature avoids O(k log k) sorting per word.",
+            explanation:
+              "Fixed-size frequency signature avoids O(k log k) sorting per word.",
           },
           {
             line: "groups[tuple(counts)].append(w)",
-            explanation: "Lists are unhashable; converting to `tuple` makes the 26-int signature a valid dict key.",
+            explanation:
+              "Lists are unhashable; converting to `tuple` makes the 26-int signature a valid dict key.",
           },
         ],
         complexityAnalysis: {
@@ -400,12 +524,14 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         variants: [
           {
             name: "Bucket Sort by Frequency",
-            description: "Index buckets `0..n` by frequency to extract Top K Frequent Elements in O(n) time instead of O(n log k).",
+            description:
+              "Index buckets `0..n` by frequency to extract Top K Frequent Elements in O(n) time instead of O(n log k).",
             exampleProblemId: 8,
           },
           {
             name: "Prefix & Suffix Products",
-            description: "Store running left products in the output array and multiply by a scalar right product in a reverse pass for O(1) aux space.",
+            description:
+              "Store running left products in the output array and multiply by a scalar right product in a reverse pass for O(1) aux space.",
             exampleProblemId: 9,
           },
         ],
@@ -416,11 +542,13 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         ],
         commonMistakes: [
           {
-            mistake: "Pre-populating `seen` before the loop and accidentally matching `i == seen[comp]`.",
+            mistake:
+              "Pre-populating `seen` before the loop and accidentally matching `i == seen[comp]`.",
             fix: "Check `comp in seen` first, then insert `seen[x] = i` in a single pass.",
           },
           {
-            mistake: "Using division in Product of Array Except Self, which fails when zeros are present.",
+            mistake:
+              "Using division in Product of Array Except Self, which fails when zeros are present.",
             fix: "Compute prefix and suffix products cleanly without division.",
           },
         ],
@@ -442,7 +570,8 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         id: "p1-topic-hashing",
         phaseId: "phase-1",
         title: "Hash Sets, Maps & Frequency Counters",
-        summary: "O(1) membership, complement lookups, and character/element frequency maps.",
+        summary:
+          "O(1) membership, complement lookups, and character/element frequency maps.",
         order: 1,
         estimatedMinutes: 30,
         resources: [
@@ -464,7 +593,8 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         id: "p1-topic-linear",
         phaseId: "phase-1",
         title: "In-Place Linear Tricks & Bucket Sort",
-        summary: "Boyer-Moore voting, XOR missing element, prefix/suffix products, and bucket-sorted frequencies.",
+        summary:
+          "Boyer-Moore voting, XOR missing element, prefix/suffix products, and bucket-sorted frequencies.",
         order: 2,
         estimatedMinutes: 30,
         resources: [
@@ -575,15 +705,18 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         templateAnnotations: [
           {
             line: "if i > 0 and nums[i] == nums[i - 1]: continue",
-            explanation: "Skips duplicate anchor values so identical triplets are never emitted.",
+            explanation:
+              "Skips duplicate anchor values so identical triplets are never emitted.",
           },
           {
             line: "if nums[i] > 0: break",
-            explanation: "Early pruning: since the array is sorted, three positive numbers cannot sum to 0.",
+            explanation:
+              "Early pruning: since the array is sorted, three positive numbers cannot sum to 0.",
           },
           {
             line: "while l < r and nums[l] == nums[l - 1]: l += 1",
-            explanation: "Advances past duplicate left values after recording a valid triplet.",
+            explanation:
+              "Advances past duplicate left values after recording a valid triplet.",
           },
         ],
         complexityAnalysis: {
@@ -595,12 +728,14 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         variants: [
           {
             name: "Greedy Opposite Pointers",
-            description: "Move the shorter wall inward in Container With Most Water or the smaller max-height side in Trapping Rain Water.",
+            description:
+              "Move the shorter wall inward in Container With Most Water or the smaller max-height side in Trapping Rain Water.",
             exampleProblemId: 15,
           },
           {
             name: "Same-Direction Read/Write",
-            description: "Maintain a `write` pointer for valid/non-zero elements while `read` scans forward.",
+            description:
+              "Maintain a `write` pointer for valid/non-zero elements while `read` scans forward.",
             exampleProblemId: 18,
           },
         ],
@@ -615,7 +750,8 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
             fix: "Use `while l < r` for pairs; only use `l <= r` when a single middle element is valid (e.g., Squares of a Sorted Array).",
           },
           {
-            mistake: "Forgetting to skip duplicates on both `i` and `l`/`r` in 3Sum/4Sum.",
+            mistake:
+              "Forgetting to skip duplicates on both `i` and `l`/`r` in 3Sum/4Sum.",
             fix: "Skip `nums[i] == nums[i - 1]` and advance `l`/`r` past equal neighbors after a match.",
           },
         ],
@@ -637,7 +773,8 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         id: "p2-topic-opposite",
         phaseId: "phase-2",
         title: "Opposite-End Convergence & K-Sum",
-        summary: "Sorted pair/triplet search, duplicate skipping, and greedy wall-shrinking.",
+        summary:
+          "Sorted pair/triplet search, duplicate skipping, and greedy wall-shrinking.",
         order: 1,
         estimatedMinutes: 30,
         resources: [
@@ -665,7 +802,11 @@ def two_sum_and_grouping(nums: list[int], target: int, words: list[str]) -> tupl
         resources: [],
         subtopics: [
           { id: "p2-sub-4", title: "Slow/fast write-index invariant", order: 1 },
-          { id: "p2-sub-5", title: "Preserving relative order while compacting", order: 2 },
+          {
+            id: "p2-sub-5",
+            title: "Preserving relative order while compacting",
+            order: 2,
+          },
         ],
       },
     ],
@@ -765,15 +906,18 @@ def min_window_substring(s: str, t: str) -> str:
         templateAnnotations: [
           {
             line: "if ch in need and window[ch] == need[ch]: have += 1",
-            explanation: "Tracks how many distinct required characters currently meet their target frequency in O(1).",
+            explanation:
+              "Tracks how many distinct required characters currently meet their target frequency in O(1).",
           },
           {
             line: "while have == required:",
-            explanation: "Shrinks the valid window from the left to find the minimum-length match.",
+            explanation:
+              "Shrinks the valid window from the left to find the minimum-length match.",
           },
           {
             line: "if left_ch in need and window[left_ch] < need[left_ch]: have -= 1",
-            explanation: "Decrements `have` only when a required character drops strictly below its target count.",
+            explanation:
+              "Decrements `have` only when a required character drops strictly below its target count.",
           },
         ],
         complexityAnalysis: {
@@ -785,12 +929,14 @@ def min_window_substring(s: str, t: str) -> str:
         variants: [
           {
             name: "Fixed-Size Window (k)",
-            description: "Once `r - l + 1 == k`, evaluate the window and slide `l += 1` by one step every iteration.",
+            description:
+              "Once `r - l + 1 == k`, evaluate the window and slide `l += 1` by one step every iteration.",
             exampleProblemId: 22,
           },
           {
             name: "Monotonic Decreasing Deque",
-            description: "Store indices in decreasing value order; pop smaller elements from the back and out-of-window indices from the front for O(1) window max.",
+            description:
+              "Store indices in decreasing value order; pop smaller elements from the back and out-of-window indices from the front for O(1) window max.",
             exampleProblemId: 29,
           },
         ],
@@ -801,11 +947,13 @@ def min_window_substring(s: str, t: str) -> str:
         ],
         commonMistakes: [
           {
-            mistake: "Checking `window == need` dict equality on every step when alphabet size is unbounded.",
+            mistake:
+              "Checking `window == need` dict equality on every step when alphabet size is unbounded.",
             fix: "Maintain a `have == required` counter so validity checks are O(1).",
           },
           {
-            mistake: "Updating `best` outside the `while` loop for shortest-window problems.",
+            mistake:
+              "Updating `best` outside the `while` loop for shortest-window problems.",
             fix: "For shortest-window, record `best` inside the `while valid:` loop before shrinking `l`.",
           },
         ],
@@ -827,7 +975,8 @@ def min_window_substring(s: str, t: str) -> str:
         id: "p3-topic-fixed-var",
         phaseId: "phase-3",
         title: "Fixed & Variable Sliding Windows",
-        summary: "Constant-width windows and expand/shrink invariants for longest/shortest subarrays.",
+        summary:
+          "Constant-width windows and expand/shrink invariants for longest/shortest subarrays.",
         order: 1,
         estimatedMinutes: 30,
         resources: [
@@ -841,14 +990,19 @@ def min_window_substring(s: str, t: str) -> str:
         ],
         subtopics: [
           { id: "p3-sub-1", title: "Fixed-size window & rolling frequency", order: 1 },
-          { id: "p3-sub-2", title: "Variable longest-valid vs shortest-valid templates", order: 2 },
+          {
+            id: "p3-sub-2",
+            title: "Variable longest-valid vs shortest-valid templates",
+            order: 2,
+          },
         ],
       },
       {
         id: "p3-topic-deque",
         phaseId: "phase-3",
         title: "Monotonic Deque for Window Extrema",
-        summary: "Maintaining decreasing/increasing indices in a deque for O(n) Sliding Window Maximum.",
+        summary:
+          "Maintaining decreasing/increasing indices in a deque for O(n) Sliding Window Maximum.",
         order: 2,
         estimatedMinutes: 20,
         resources: [
@@ -861,7 +1015,11 @@ def min_window_substring(s: str, t: str) -> str:
           },
         ],
         subtopics: [
-          { id: "p3-sub-3", title: "Evicting stale front indices & dominated back indices", order: 1 },
+          {
+            id: "p3-sub-3",
+            title: "Evicting stale front indices & dominated back indices",
+            order: 1,
+          },
         ],
       },
     ],
@@ -907,7 +1065,7 @@ def min_window_substring(s: str, t: str) -> str:
       estimatedMinutes: 55,
       sections: {
         overview:
-          "Prefix Sum turns any static range-sum query `sum(l..r)` into `prefix[r + 1] - prefix[l]` in O(1) time. When negative numbers break Sliding Window monotonicity, Prefix Sum + Hash Map counts subarrays with `prefix - k` in O(n). For maximum contiguous subarray sum, Kadane's Algorithm (visualizerId: `prefix-sum`) solves in O(n) time and O(1) space what brute force takes O(n^2) or O(n^3) to check: at each element `x`, decide whether to extend the previous subarray (`curr + x`) or reset and start fresh at `x` (`curr = max(x, curr + x)`), updating `best = max(best, curr)`.",
+          "Prefix Sum turns any static range-sum query `sum(l..r)` into `prefix[r + 1] - prefix[l]` in O(1) time. When negative numbers break Sliding Window monotonicity, Prefix Sum + Hash Map counts subarrays with `prefix - k` in O(n). For maximum contiguous subarray sum, Kadane's Algorithm (visualizerId: `greedy`) solves in O(n) time and O(1) space what brute force takes O(n^2) or O(n^3) to check: at each element `x`, decide whether to extend the previous subarray (`curr + x`) or reset and start fresh at `x` (`curr = max(x, curr + x)`), updating `best = max(best, curr)`.",
         prerequisites: [
           "Phase 1: Hash maps (`dict` / `defaultdict`)",
           "Phase 3: Recognizing when negative numbers break Sliding Window",
@@ -961,15 +1119,18 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         templateAnnotations: [
           {
             line: "curr = best = nums[0]",
-            explanation: "Initializes with `nums[0]` instead of `0` so all-negative arrays return the least-negative element rather than 0.",
+            explanation:
+              "Initializes with `nums[0]` instead of `0` so all-negative arrays return the least-negative element rather than 0.",
           },
           {
             line: "if nums[i] > curr + nums[i]: curr = nums[i]; start = i",
-            explanation: "Resets the subarray to start at `i` when extending a negative prefix would hurt the sum; otherwise extends.",
+            explanation:
+              "Resets the subarray to start at `i` when extending a negative prefix would hurt the sum; otherwise extends.",
           },
           {
             line: "prefix_counts[0] = 1",
-            explanation: "Seeds the empty prefix so a prefix equal to `k` (`running - k == 0`) is counted.",
+            explanation:
+              "Seeds the empty prefix so a prefix equal to `k` (`running - k == 0`) is counted.",
           },
         ],
         complexityAnalysis: {
@@ -1005,11 +1166,13 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         ],
         commonMistakes: [
           {
-            mistake: "Initializing `best = 0` in Kadane's Algorithm, failing on all-negative inputs.",
+            mistake:
+              "Initializing `best = 0` in Kadane's Algorithm, failing on all-negative inputs.",
             fix: "Always initialize `curr = best = nums[0]` and loop from index `1`.",
           },
           {
-            mistake: "Forgetting `prefix_counts[0] = 1` before iterating in Subarray Sum Equals K.",
+            mistake:
+              "Forgetting `prefix_counts[0] = 1` before iterating in Subarray Sum Equals K.",
             fix: "Always seed `0: 1` (or `0: -1` for longest-length variants like Contiguous Array).",
           },
         ],
@@ -1031,7 +1194,8 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         id: "p4-topic-prefix-1d-2d",
         phaseId: "phase-4",
         title: "1D/2D Prefix Sums & Hash-Map Counting",
-        summary: "Static range sum queries, inclusion-exclusion on 2D grids, and prefix+map subarray counting.",
+        summary:
+          "Static range sum queries, inclusion-exclusion on 2D grids, and prefix+map subarray counting.",
         order: 1,
         estimatedMinutes: 25,
         resources: [
@@ -1045,16 +1209,22 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         ],
         subtopics: [
           { id: "p4-sub-1", title: "1D & 2D prefix sum inclusion-exclusion", order: 1 },
-          { id: "p4-sub-2", title: "Prefix sum + hash map & modulo remainders", order: 2 },
+          {
+            id: "p4-sub-2",
+            title: "Prefix sum + hash map & modulo remainders",
+            order: 2,
+          },
         ],
       },
       {
         id: "p4-topic-kadane",
         phaseId: "phase-4",
         title: "Kadane's Algorithm & Subarray Extrema",
-        summary: "Why O(n^2)/O(n^3) brute force fails, extend-vs-reset decision, global max, all-negative handling, returning actual subarray indices, O(n)/O(1) proof, and Maximum Sum Circular Subarray variation.",
+        summary:
+          "Why O(n^2)/O(n^3) brute force fails, extend-vs-reset decision, global max, all-negative handling, returning actual subarray indices, O(n)/O(1) proof, and Maximum Sum Circular Subarray variation.",
         order: 2,
         estimatedMinutes: 30,
+        visualizerId: "greedy",
         resources: [
           {
             id: "p4-t2-gfg",
@@ -1066,8 +1236,16 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         ],
         subtopics: [
           { id: "p4-sub-3", title: "Extend vs reset decision & global max", order: 1 },
-          { id: "p4-sub-4", title: "All-negative arrays & returning actual subarray", order: 2 },
-          { id: "p4-sub-5", title: "Maximum Sum Circular Subarray & max/min product", order: 3 },
+          {
+            id: "p4-sub-4",
+            title: "All-negative arrays & returning actual subarray",
+            order: 2,
+          },
+          {
+            id: "p4-sub-5",
+            title: "Maximum Sum Circular Subarray & max/min product",
+            order: 3,
+          },
         ],
       },
     ],
@@ -1160,15 +1338,18 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         templateAnnotations: [
           {
             line: "hours += (p + speed - 1) // speed",
-            explanation: "Exact integer ceiling division without floating-point precision issues.",
+            explanation:
+              "Exact integer ceiling division without floating-point precision issues.",
           },
           {
             line: "l, r = 1, max(piles)",
-            explanation: "Tight monotonic answer bounds: speed cannot be 0 and never needs to exceed max(piles).",
+            explanation:
+              "Tight monotonic answer bounds: speed cannot be 0 and never needs to exceed max(piles).",
           },
           {
             line: "if can_finish(mid): ans = mid; r = mid - 1",
-            explanation: "When `mid` works, save it and search smaller speeds to find the minimum feasible answer.",
+            explanation:
+              "When `mid` works, save it and search smaller speeds to find the minimum feasible answer.",
           },
         ],
         complexityAnalysis: {
@@ -1180,12 +1361,14 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         variants: [
           {
             name: "Lower Bound / First & Last Position",
-            description: "Find leftmost `nums[mid] >= target` and rightmost `nums[mid] <= target` via two binary searches.",
+            description:
+              "Find leftmost `nums[mid] >= target` and rightmost `nums[mid] <= target` via two binary searches.",
             exampleProblemId: 44,
           },
           {
             name: "Rotated Sorted Array",
-            description: "At any `mid`, at least one half `[l..mid]` or `[mid..r]` is strictly sorted; check if `target` lies inside the sorted half.",
+            description:
+              "At any `mid`, at least one half `[l..mid]` or `[mid..r]` is strictly sorted; check if `target` lies inside the sorted half.",
             exampleProblemId: 45,
           },
         ],
@@ -1196,7 +1379,8 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         ],
         commonMistakes: [
           {
-            mistake: "Infinite loop when using `l = mid` with `mid = (l + r) // 2` on a 2-element range.",
+            mistake:
+              "Infinite loop when using `l = mid` with `mid = (l + r) // 2` on a 2-element range.",
             fix: "Use `[l, r]` with `mid ± 1` and an `ans` variable, or use half-open `[l, r)` with `r = mid` and `l = mid + 1`.",
           },
           {
@@ -1222,7 +1406,8 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         id: "p5-topic-classic-rotated",
         phaseId: "phase-5",
         title: "Classic, Boundary & Rotated Binary Search",
-        summary: "Lower/upper bounds, rotated sorted arrays, and flattened 2D matrix search.",
+        summary:
+          "Lower/upper bounds, rotated sorted arrays, and flattened 2D matrix search.",
         order: 1,
         estimatedMinutes: 25,
         resources: [
@@ -1236,14 +1421,19 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
         ],
         subtopics: [
           { id: "p5-sub-1", title: "Exact match vs lower_bound / upper_bound", order: 1 },
-          { id: "p5-sub-2", title: "Identifying the sorted half in rotated arrays", order: 2 },
+          {
+            id: "p5-sub-2",
+            title: "Identifying the sorted half in rotated arrays",
+            order: 2,
+          },
         ],
       },
       {
         id: "p5-topic-on-answer",
         phaseId: "phase-5",
         title: "Binary Search on Answer",
-        summary: "Formulating monotonic feasibility predicates over `[min_ans, max_ans]` ranges.",
+        summary:
+          "Formulating monotonic feasibility predicates over `[min_ans, max_ans]` ranges.",
         order: 2,
         estimatedMinutes: 25,
         resources: [
@@ -1256,7 +1446,11 @@ def subarray_sum_equals_k(nums: list[int], k: int) -> int:
           },
         ],
         subtopics: [
-          { id: "p5-sub-3", title: "Designing `feasible(mid)` & tight `[low, high]` bounds", order: 1 },
+          {
+            id: "p5-sub-3",
+            title: "Designing `feasible(mid)` & tight `[low, high]` bounds",
+            order: 1,
+          },
           { id: "p5-sub-4", title: "Minimax capacity & partition problems", order: 2 },
         ],
       },
@@ -1354,31 +1548,37 @@ def erase_overlap_intervals(intervals: list[list[int]]) -> int:
         templateAnnotations: [
           {
             line: "intervals.sort(key=lambda x: x[0])",
-            explanation: "Sorts by start time so any overlapping interval is adjacent to `merged[-1]`.",
+            explanation:
+              "Sorts by start time so any overlapping interval is adjacent to `merged[-1]`.",
           },
           {
             line: "merged[-1][1] = max(merged[-1][1], end)",
-            explanation: "Handles nested intervals like `[1, 10]` followed by `[2, 5]` without shrinking `end`.",
+            explanation:
+              "Handles nested intervals like `[1, 10]` followed by `[2, 5]` without shrinking `end`.",
           },
           {
             line: "intervals.sort(key=lambda x: x[1])",
-            explanation: "Greedy choice: sorting by earliest end time maximizes non-overlapping intervals kept.",
+            explanation:
+              "Greedy choice: sorting by earliest end time maximizes non-overlapping intervals kept.",
           },
         ],
         complexityAnalysis: {
           time: "O(n log n)",
           space: "O(n) for Timsort and output",
-          explanation: "Sorting dominates at O(n log n); the subsequent linear scan runs in O(n).",
+          explanation:
+            "Sorting dominates at O(n log n); the subsequent linear scan runs in O(n).",
         },
         variants: [
           {
             name: "Sweep Line / Min-Heap",
-            description: "Sort meetings by start time and track active end times in a min-heap (or separate sorted `starts` and `ends` arrays).",
+            description:
+              "Sort meetings by start time and track active end times in a min-heap (or separate sorted `starts` and `ends` arrays).",
             exampleProblemId: 56,
           },
           {
             name: "Dutch National Flag (3-Way Partition)",
-            description: "Maintain `low`, `mid`, `high` pointers to sort `{0, 1, 2}` in one O(n) pass and O(1) space.",
+            description:
+              "Maintain `low`, `mid`, `high` pointers to sort `{0, 1, 2}` in one O(n) pass and O(1) space.",
             exampleProblemId: 59,
           },
         ],
@@ -1389,11 +1589,13 @@ def erase_overlap_intervals(intervals: list[list[int]]) -> int:
         ],
         commonMistakes: [
           {
-            mistake: "Assigning `merged[-1][1] = end` instead of `max(merged[-1][1], end)`.",
+            mistake:
+              "Assigning `merged[-1][1] = end` instead of `max(merged[-1][1], end)`.",
             fix: "Always take `max` so a shorter nested interval never truncates a longer enclosing interval.",
           },
           {
-            mistake: "Sorting by start time in Non-overlapping Intervals without greedy end replacement.",
+            mistake:
+              "Sorting by start time in Non-overlapping Intervals without greedy end replacement.",
             fix: "Sort by end time (`x[1]`) directly for the cleanest greedy proof.",
           },
         ],
@@ -1415,7 +1617,8 @@ def erase_overlap_intervals(intervals: list[list[int]]) -> int:
         id: "p6-topic-intervals",
         phaseId: "phase-6",
         title: "Interval Merging, Scheduling & Sweep Line",
-        summary: "Start-time merging, greedy end-time selection, and min-heap room counting.",
+        summary:
+          "Start-time merging, greedy end-time selection, and min-heap room counting.",
         order: 1,
         estimatedMinutes: 30,
         resources: [
@@ -1429,14 +1632,19 @@ def erase_overlap_intervals(intervals: list[list[int]]) -> int:
         ],
         subtopics: [
           { id: "p6-sub-1", title: "Merge & insert interval patterns", order: 1 },
-          { id: "p6-sub-2", title: "Greedy sort-by-end vs sweep-line min-heap", order: 2 },
+          {
+            id: "p6-sub-2",
+            title: "Greedy sort-by-end vs sweep-line min-heap",
+            order: 2,
+          },
         ],
       },
       {
         id: "p6-topic-sorting",
         phaseId: "phase-6",
         title: "Custom Comparators & In-Place Partitioning",
-        summary: "Python `cmp_to_key`, Dutch National Flag 3-way partition, and backward merge.",
+        summary:
+          "Python `cmp_to_key`, Dutch National Flag 3-way partition, and backward merge.",
         order: 2,
         estimatedMinutes: 20,
         resources: [
@@ -1449,14 +1657,17 @@ def erase_overlap_intervals(intervals: list[list[int]]) -> int:
           },
         ],
         subtopics: [
-          { id: "p6-sub-3", title: "3-way Dutch National Flag & backward merge", order: 1 },
+          {
+            id: "p6-sub-3",
+            title: "3-way Dutch National Flag & backward merge",
+            order: 1,
+          },
           { id: "p6-sub-4", title: "Custom comparators with cmp_to_key", order: 2 },
         ],
       },
     ],
   },
 ];
-
 
 export const dsaProblems1To60: DSAProblem[] = [
   // Phase 1 (1-10): Arrays & Hashing
@@ -1472,8 +1683,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Hash Set",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["Can you track seen elements in O(1) per lookup?", "Stop early as soon as a repeated value appears."],
-    keyInsight: "Insert each element into a hash set and return True the moment `x in seen`.",
+    hints: [
+      "Can you track seen elements in O(1) per lookup?",
+      "Stop early as soon as a repeated value appears.",
+    ],
+    keyInsight:
+      "Insert each element into a hash set and return True the moment `x in seen`.",
     approachSteps: [
       "Initialize an empty `seen = set()`.",
       "Iterate through `nums`; if `x in seen`, return `True`.",
@@ -1494,8 +1709,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Frequency Counter",
     optimalTime: "O(n)",
     optimalSpace: "O(1) (26 letters; O(k) Unicode)",
-    hints: ["Anagrams have identical lengths and identical character frequencies.", "Increment for `s` and decrement for `t`."],
-    keyInsight: "Two strings are anagrams iff their character frequency histograms match.",
+    hints: [
+      "Anagrams have identical lengths and identical character frequencies.",
+      "Increment for `s` and decrement for `t`.",
+    ],
+    keyInsight:
+      "Two strings are anagrams iff their character frequency histograms match.",
     approachSteps: [
       "If `len(s) != len(t)`, return `False`.",
       "Count characters in `s` using `Counter(s)` or a 26-int array.",
@@ -1516,8 +1735,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Hash Map",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["For each `x`, you need `target - x`.", "Store `value -> index` in a dict as you scan."],
-    keyInsight: "Check if `target - x` is already in `seen` before inserting `seen[x] = i`.",
+    hints: [
+      "For each `x`, you need `target - x`.",
+      "Store `value -> index` in a dict as you scan.",
+    ],
+    keyInsight:
+      "Check if `target - x` is already in `seen` before inserting `seen[x] = i`.",
     approachSteps: [
       "Create `seen = {}` mapping value to index.",
       "For `(i, x)` in `enumerate(nums)`, compute `comp = target - x`.",
@@ -1538,8 +1761,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Boyer-Moore Voting",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Pairing two different elements cancels both without changing the strict majority.", "Track a candidate and a balance counter."],
-    keyInsight: "Boyer-Moore voting maintains a candidate and increments/decrements count in O(1) space.",
+    hints: [
+      "Pairing two different elements cancels both without changing the strict majority.",
+      "Track a candidate and a balance counter.",
+    ],
+    keyInsight:
+      "Boyer-Moore voting maintains a candidate and increments/decrements count in O(1) space.",
     approachSteps: [
       "Initialize `candidate = 0`, `count = 0`.",
       "When `count == 0`, set `candidate = x`.",
@@ -1560,8 +1787,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Bitwise XOR / Gauss Sum",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["`x ^ x == 0` and `x ^ 0 == x`.", "Alternatively subtract `sum(nums)` from `n * (n + 1) // 2`."],
-    keyInsight: "XOR all indices `0..n` with all values in `nums`; every present number cancels out.",
+    hints: [
+      "`x ^ x == 0` and `x ^ 0 == x`.",
+      "Alternatively subtract `sum(nums)` from `n * (n + 1) // 2`.",
+    ],
+    keyInsight:
+      "XOR all indices `0..n` with all values in `nums`; every present number cancels out.",
     approachSteps: [
       "Initialize `ans = len(nums)`.",
       "For `i, x` in `enumerate(nums)`, compute `ans ^= i ^ x`.",
@@ -1582,8 +1813,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Frequency Counter",
     optimalTime: "O(m + n)",
     optimalSpace: "O(min(m, n))",
-    hints: ["Build the frequency map on the smaller array to minimize space.", "Decrement counts as you match elements from the other array."],
-    keyInsight: "Count the smaller array with `Counter`, then emit each matching element from the larger array while `count > 0`.",
+    hints: [
+      "Build the frequency map on the smaller array to minimize space.",
+      "Decrement counts as you match elements from the other array.",
+    ],
+    keyInsight:
+      "Count the smaller array with `Counter`, then emit each matching element from the larger array while `count > 0`.",
     approachSteps: [
       "Swap so `nums1` is the shorter array.",
       "Build `freq = Counter(nums1)`.",
@@ -1604,8 +1839,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Hash Map + Count Tuple Key",
     optimalTime: "O(n * k)",
     optimalSpace: "O(n * k)",
-    hints: ["What canonical key is identical for all anagrams?", "A 26-element count tuple avoids O(k log k) sorting."],
-    keyInsight: "Map each string to a 26-int frequency tuple `(c0, ..., c25)` and group in a `defaultdict(list)`.",
+    hints: [
+      "What canonical key is identical for all anagrams?",
+      "A 26-element count tuple avoids O(k log k) sorting.",
+    ],
+    keyInsight:
+      "Map each string to a 26-int frequency tuple `(c0, ..., c25)` and group in a `defaultdict(list)`.",
     approachSteps: [
       "Initialize `groups = defaultdict(list)`.",
       "For each word, count 26 lowercase letters into `counts = [0] * 26`.",
@@ -1626,8 +1865,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Hash Map + Bucket Sort",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["Frequencies are bounded by `1..n`.", "Use an array of `n + 1` frequency buckets instead of sorting."],
-    keyInsight: "Bucket elements by their frequency `1..n`, then collect from the highest bucket down until `k` items are gathered.",
+    hints: [
+      "Frequencies are bounded by `1..n`.",
+      "Use an array of `n + 1` frequency buckets instead of sorting.",
+    ],
+    keyInsight:
+      "Bucket elements by their frequency `1..n`, then collect from the highest bucket down until `k` items are gathered.",
     approachSteps: [
       "Count frequencies with `Counter(nums)`.",
       "Create `buckets = [[] for _ in range(len(nums) + 1)]` and place each `num` into `buckets[freq]`.",
@@ -1648,8 +1891,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Prefix & Suffix Products",
     optimalTime: "O(n)",
     optimalSpace: "O(1) aux (excl. output)",
-    hints: ["Division is forbidden and fails on zeros.", "Multiply left-prefix product and right-suffix product in two passes."],
-    keyInsight: "Store prefix products in `res`, then sweep right-to-left multiplying by a running `suffix` scalar.",
+    hints: [
+      "Division is forbidden and fails on zeros.",
+      "Multiply left-prefix product and right-suffix product in two passes.",
+    ],
+    keyInsight:
+      "Store prefix products in `res`, then sweep right-to-left multiplying by a running `suffix` scalar.",
     approachSteps: [
       "Initialize `res = [1] * len(nums)` and `prefix = 1`.",
       "Forward pass: `res[i] = prefix; prefix *= nums[i]`.",
@@ -1670,8 +1917,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Hash Set Sequence Roots",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["Sorting takes O(n log n); how can you do O(n)?", "Only start counting a streak from `x` if `x - 1` is NOT in the set."],
-    keyInsight: "Iterate over `num_set` and expand upward only from sequence roots (`x - 1 not in num_set`), visiting each node O(1) times.",
+    hints: [
+      "Sorting takes O(n log n); how can you do O(n)?",
+      "Only start counting a streak from `x` if `x - 1` is NOT in the set.",
+    ],
+    keyInsight:
+      "Iterate over `num_set` and expand upward only from sequence roots (`x - 1 not in num_set`), visiting each node O(1) times.",
     approachSteps: [
       "Convert `nums` to `num_set = set(nums)`.",
       "For `x` in `num_set`, skip if `x - 1 in num_set`.",
@@ -1694,8 +1945,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Opposite Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Skip non-alphanumeric characters with `isalnum()`.", "Compare lowercased characters from both ends."],
-    keyInsight: "Move `l` and `r` inward, skipping non-alphanumeric characters, and verify `s[l].lower() == s[r].lower()`.",
+    hints: [
+      "Skip non-alphanumeric characters with `isalnum()`.",
+      "Compare lowercased characters from both ends.",
+    ],
+    keyInsight:
+      "Move `l` and `r` inward, skipping non-alphanumeric characters, and verify `s[l].lower() == s[r].lower()`.",
     approachSteps: [
       "Set `l = 0, r = len(s) - 1`.",
       "While `l < r`: advance `l` past non-alphanumeric, retreat `r` past non-alphanumeric.",
@@ -1716,8 +1971,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Opposite Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(n) (output; O(1) aux)",
-    hints: ["The largest square must come from either the leftmost negative or rightmost positive.", "Fill the result array from back to front."],
-    keyInsight: "Compare `abs(nums[l])` and `abs(nums[r])` and write the larger square at index `pos` from `n - 1` down to `0`.",
+    hints: [
+      "The largest square must come from either the leftmost negative or rightmost positive.",
+      "Fill the result array from back to front.",
+    ],
+    keyInsight:
+      "Compare `abs(nums[l])` and `abs(nums[r])` and write the larger square at index `pos` from `n - 1` down to `0`.",
     approachSteps: [
       "Allocate `res = [0] * n`, set `l = 0, r = n - 1, pos = n - 1`.",
       "While `l <= r`: pick the endpoint with larger `abs`, write its square at `res[pos]`, and move that pointer.",
@@ -1738,8 +1997,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Opposite Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["The array is already sorted.", "If `numbers[l] + numbers[r]` is too small, only increasing `l` can increase the sum."],
-    keyInsight: "Converge `l` and `r` from both ends in O(1) space, returning 1-indexed `[l + 1, r + 1]`.",
+    hints: [
+      "The array is already sorted.",
+      "If `numbers[l] + numbers[r]` is too small, only increasing `l` can increase the sum.",
+    ],
+    keyInsight:
+      "Converge `l` and `r` from both ends in O(1) space, returning 1-indexed `[l + 1, r + 1]`.",
     approachSteps: [
       "Initialize `l = 0, r = len(numbers) - 1`.",
       "Compute `s = numbers[l] + numbers[r]`.",
@@ -1760,8 +2023,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sort + Two Pointers",
     optimalTime: "O(n^2)",
     optimalSpace: "O(n) (Timsort; excl. output)",
-    hints: ["Sort `nums` first so you can use Two Sum II for each fixed `nums[i]`.", "Skip duplicate values for `i`, `l`, and `r`."],
-    keyInsight: "Fix `nums[i]`, run opposite two pointers on `[i + 1, n - 1]`, and skip equal adjacent values to avoid duplicate triplets.",
+    hints: [
+      "Sort `nums` first so you can use Two Sum II for each fixed `nums[i]`.",
+      "Skip duplicate values for `i`, `l`, and `r`.",
+    ],
+    keyInsight:
+      "Fix `nums[i]`, run opposite two pointers on `[i + 1, n - 1]`, and skip equal adjacent values to avoid duplicate triplets.",
     approachSteps: [
       "Sort `nums`.",
       "Loop `i` from `0` to `n - 3`, skipping if `i > 0 and nums[i] == nums[i - 1]`.",
@@ -1782,8 +2049,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Greedy Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Area is `min(h[l], h[r]) * (r - l)`.", "Moving the taller wall inward can only shrink width without increasing height."],
-    keyInsight: "Always move the pointer at the shorter height inward because width shrinks and only a taller shorter-wall can improve area.",
+    hints: [
+      "Area is `min(h[l], h[r]) * (r - l)`.",
+      "Moving the taller wall inward can only shrink width without increasing height.",
+    ],
+    keyInsight:
+      "Always move the pointer at the shorter height inward because width shrinks and only a taller shorter-wall can improve area.",
     approachSteps: [
       "Set `l = 0, r = len(height) - 1, best = 0`.",
       "Update `best = max(best, min(height[l], height[r]) * (r - l))`.",
@@ -1804,8 +2075,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sort + Two Pointers",
     optimalTime: "O(n^2)",
     optimalSpace: "O(n) (Timsort; O(1) ptrs)",
-    hints: ["Same structure as 3Sum, but track `abs(total - target)`.", "Return immediately if `total == target`."],
-    keyInsight: "Sort `nums` and for each anchor `i`, steer `l` and `r` toward `target` while maintaining the closest sum seen.",
+    hints: [
+      "Same structure as 3Sum, but track `abs(total - target)`.",
+      "Return immediately if `total == target`.",
+    ],
+    keyInsight:
+      "Sort `nums` and for each anchor `i`, steer `l` and `r` toward `target` while maintaining the closest sum seen.",
     approachSteps: [
       "Sort `nums`; initialize `closest = nums[0] + nums[1] + nums[2]`.",
       "For `i` in `range(n - 2)`, run `l = i + 1, r = n - 1`.",
@@ -1826,8 +2101,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Same-Direction Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Since the array is sorted, duplicates are adjacent.", "Keep a `write` index for the next unique slot."],
-    keyInsight: "Write `nums[read]` to `nums[write]` whenever `nums[read] != nums[write - 1]`.",
+    hints: [
+      "Since the array is sorted, duplicates are adjacent.",
+      "Keep a `write` index for the next unique slot.",
+    ],
+    keyInsight:
+      "Write `nums[read]` to `nums[write]` whenever `nums[read] != nums[write - 1]`.",
     approachSteps: [
       "Initialize `write = 1`.",
       "For `read` from `1` to `len(nums) - 1`: if `nums[read] != nums[write - 1]`, set `nums[write] = nums[read]` and `write += 1`.",
@@ -1848,8 +2127,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Same-Direction Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Swap non-zero elements forward to `write`.", "Relative order of non-zero elements stays preserved."],
-    keyInsight: "Swap `nums[read]` with `nums[write]` whenever `nums[read] != 0`, advancing `write`.",
+    hints: [
+      "Swap non-zero elements forward to `write`.",
+      "Relative order of non-zero elements stays preserved.",
+    ],
+    keyInsight:
+      "Swap `nums[read]` with `nums[write]` whenever `nums[read] != 0`, advancing `write`.",
     approachSteps: [
       "Initialize `write = 0`.",
       "For `read` in `range(len(nums))`: if `nums[read] != 0`, swap `nums[write], nums[read]` and increment `write`.",
@@ -1869,8 +2152,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Opposite Two Pointers",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Water at `i` is `min(left_max[i], right_max[i]) - height[i]`.", "If `left_max <= right_max`, the left side is guaranteed to be the limiting wall."],
-    keyInsight: "Advance the side with the smaller running max (`left_max <= right_max`), accumulating `side_max - height[ptr]` in O(1) space.",
+    hints: [
+      "Water at `i` is `min(left_max[i], right_max[i]) - height[i]`.",
+      "If `left_max <= right_max`, the left side is guaranteed to be the limiting wall.",
+    ],
+    keyInsight:
+      "Advance the side with the smaller running max (`left_max <= right_max`), accumulating `side_max - height[ptr]` in O(1) space.",
     approachSteps: [
       "Initialize `l = 0, r = len(height) - 1, l_max = 0, r_max = 0, water = 0`.",
       "While `l < r`: if `height[l] <= height[r]`, update `l_max = max(l_max, height[l])`, add `l_max - height[l]`, `l += 1`.",
@@ -1891,8 +2178,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sort + Nested Two Pointers",
     optimalTime: "O(n^3)",
     optimalSpace: "O(n) (Timsort; excl. output)",
-    hints: ["Fix two outer indices `i` and `j`, then run Two Pointers for `l` and `r`.", "Skip duplicates at all four levels."],
-    keyInsight: "Sort `nums`, iterate `i` and `j` with duplicate skipping, and reduce the remaining pair to O(n) Two Pointers.",
+    hints: [
+      "Fix two outer indices `i` and `j`, then run Two Pointers for `l` and `r`.",
+      "Skip duplicates at all four levels.",
+    ],
+    keyInsight:
+      "Sort `nums`, iterate `i` and `j` with duplicate skipping, and reduce the remaining pair to O(n) Two Pointers.",
     approachSteps: [
       "Sort `nums`.",
       "Loop `i` in `0..n-4` and `j` in `i+1..n-3`, skipping duplicate `nums[i]` and `nums[j]`.",
@@ -1915,8 +2206,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sliding Min / Single Pass",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["You must buy before you sell.", "Track the minimum price seen so far as you scan."],
-    keyInsight: "Maintain `min_price` so far and update `max_profit = max(max_profit, price - min_price)` at each day.",
+    hints: [
+      "You must buy before you sell.",
+      "Track the minimum price seen so far as you scan.",
+    ],
+    keyInsight:
+      "Maintain `min_price` so far and update `max_profit = max(max_profit, price - min_price)` at each day.",
     approachSteps: [
       "Initialize `min_price = float('inf')`, `best = 0`.",
       "For each `p` in `prices`: `min_price = min(min_price, p)` and `best = max(best, p - min_price)`.",
@@ -1937,8 +2232,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Fixed Sliding Window",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Maximizing the average of k elements is equivalent to maximizing their sum.", "Add `nums[i]` and subtract `nums[i - k]`."],
-    keyInsight: "Compute the initial sum of `nums[:k]`, then slide by adding `nums[i]` and subtracting `nums[i - k]`.",
+    hints: [
+      "Maximizing the average of k elements is equivalent to maximizing their sum.",
+      "Add `nums[i]` and subtract `nums[i - k]`.",
+    ],
+    keyInsight:
+      "Compute the initial sum of `nums[:k]`, then slide by adding `nums[i]` and subtracting `nums[i - k]`.",
     approachSteps: [
       "Compute `curr = best = sum(nums[:k])`.",
       "For `i` from `k` to `len(nums) - 1`: `curr += nums[i] - nums[i - k]`, `best = max(best, curr)`.",
@@ -1959,8 +2258,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Variable Sliding Window",
     optimalTime: "O(n)",
     optimalSpace: "O(min(n, k))",
-    hints: ["Store the last seen index of each character.", "Jump `left` to `max(left, last_seen[ch] + 1)` on repeat."],
-    keyInsight: "Track `last_seen[ch]` and advance `left = max(left, last_seen[ch] + 1)` so `left` never moves backward.",
+    hints: [
+      "Store the last seen index of each character.",
+      "Jump `left` to `max(left, last_seen[ch] + 1)` on repeat.",
+    ],
+    keyInsight:
+      "Track `last_seen[ch]` and advance `left = max(left, last_seen[ch] + 1)` so `left` never moves backward.",
     approachSteps: [
       "Initialize `last_seen = {}`, `l = 0`, `best = 0`.",
       "For `r, ch` in `enumerate(s)`: if `ch in last_seen`, set `l = max(l, last_seen[ch] + 1)`.",
@@ -1981,8 +2284,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Variable Sliding Window",
     optimalTime: "O(n)",
     optimalSpace: "O(1) (26 uppercase)",
-    hints: ["Replacements needed = `window_len - max_freq`.", "You never need to shrink `max_freq` downward when looking for a longer window."],
-    keyInsight: "A window is valid while `(r - l + 1) - max_freq <= k`; if exceeded, advance `l` by 1.",
+    hints: [
+      "Replacements needed = `window_len - max_freq`.",
+      "You never need to shrink `max_freq` downward when looking for a longer window.",
+    ],
+    keyInsight:
+      "A window is valid while `(r - l + 1) - max_freq <= k`; if exceeded, advance `l` by 1.",
     approachSteps: [
       "Track `counts = [0] * 26`, `max_freq = 0`, `l = 0`, `best = 0`.",
       "Increment `counts[s[r]]`, update `max_freq = max(max_freq, counts[s[r]])`.",
@@ -2003,8 +2310,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Fixed Sliding Window + Freq",
     optimalTime: "O(n)",
     optimalSpace: "O(1) (26 letters)",
-    hints: ["A permutation of `s1` is a window of length `len(s1)` with identical 26-letter counts.", "Maintain a `matches` counter out of 26."],
-    keyInsight: "Slide a fixed window of size `len(s1)` over `s2` and check if the 26-letter frequency arrays match.",
+    hints: [
+      "A permutation of `s1` is a window of length `len(s1)` with identical 26-letter counts.",
+      "Maintain a `matches` counter out of 26.",
+    ],
+    keyInsight:
+      "Slide a fixed window of size `len(s1)` over `s2` and check if the 26-letter frequency arrays match.",
     approachSteps: [
       "If `len(s1) > len(s2)`, return `False`.",
       "Initialize 26-int frequency arrays for `s1` and `s2[:len(s1)]`.",
@@ -2025,8 +2336,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Variable Sliding Window",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["All numbers are positive, so adding elements increases sum and removing decreases sum.", "Shrink `l` inside `while curr_sum >= target`."],
-    keyInsight: "Expand `r` to reach `curr_sum >= target`, then greedily shrink `l` while `curr_sum >= target` to minimize length.",
+    hints: [
+      "All numbers are positive, so adding elements increases sum and removing decreases sum.",
+      "Shrink `l` inside `while curr_sum >= target`.",
+    ],
+    keyInsight:
+      "Expand `r` to reach `curr_sum >= target`, then greedily shrink `l` while `curr_sum >= target` to minimize length.",
     approachSteps: [
       "Initialize `l = 0, curr = 0, best = float('inf')`.",
       "For `r, x` in `enumerate(nums)`: `curr += x`.",
@@ -2047,8 +2362,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Fixed Sliding Window + Freq",
     optimalTime: "O(n)",
     optimalSpace: "O(1) aux (excl. output)",
-    hints: ["Same fixed-window frequency check as Permutation in String, but collect all start indices.", "Use a 26-letter array."],
-    keyInsight: "Slide a fixed window of length `len(p)` across `s` and record `l` whenever the 26-letter counts match.",
+    hints: [
+      "Same fixed-window frequency check as Permutation in String, but collect all start indices.",
+      "Use a 26-letter array.",
+    ],
+    keyInsight:
+      "Slide a fixed window of length `len(p)` across `s` and record `l` whenever the 26-letter counts match.",
     approachSteps: [
       "If `len(p) > len(s)`, return `[]`.",
       "Build 26-letter counts for `p` and the first `len(p)` chars of `s`.",
@@ -2069,8 +2388,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Variable Sliding Window",
     optimalTime: "O(m + n)",
     optimalSpace: "O(k) (charset)",
-    hints: ["Track `have` vs `required` distinct characters.", "Shrink from `l` only while `have == required`."],
-    keyInsight: "Use `have == len(need)` to validate the window in O(1), then shrink `l` while valid to capture the shortest slice.",
+    hints: [
+      "Track `have` vs `required` distinct characters.",
+      "Shrink from `l` only while `have == required`.",
+    ],
+    keyInsight:
+      "Use `have == len(need)` to validate the window in O(1), then shrink `l` while valid to capture the shortest slice.",
     approachSteps: [
       "Build `need = Counter(t)` and set `have = 0, required = len(need)`.",
       "Expand `r`, incrementing `window[ch]` and `have` when `window[ch] == need[ch]`.",
@@ -2091,8 +2414,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Monotonic Decreasing Deque",
     optimalTime: "O(n)",
     optimalSpace: "O(k)",
-    hints: ["A smaller element before a larger element can never be the window maximum.", "Store indices in a `deque` in decreasing value order."],
-    keyInsight: "Maintain a monotonic decreasing deque of indices: pop smaller values from the right, evict out-of-window indices from the left.",
+    hints: [
+      "A smaller element before a larger element can never be the window maximum.",
+      "Store indices in a `deque` in decreasing value order.",
+    ],
+    keyInsight:
+      "Maintain a monotonic decreasing deque of indices: pop smaller values from the right, evict out-of-window indices from the left.",
     approachSteps: [
       "Initialize `dq = deque()` and `res = []`.",
       "For `i, x` in `enumerate(nums)`: pop from right while `dq and nums[dq[-1]] <= x`, then `dq.append(i)`.",
@@ -2113,8 +2440,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Variable Sliding Window",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Rephrase as: longest subarray containing at most `k` zeros.", "Increment `zeros` on `0` and shrink `l` while `zeros > k`."],
-    keyInsight: "Track the count of zeros in `[l, r]`; shrink `l` whenever `zeros > k` and maximize `r - l + 1`.",
+    hints: [
+      "Rephrase as: longest subarray containing at most `k` zeros.",
+      "Increment `zeros` on `0` and shrink `l` while `zeros > k`.",
+    ],
+    keyInsight:
+      "Track the count of zeros in `[l, r]`; shrink `l` whenever `zeros > k` and maximize `r - l + 1`.",
     approachSteps: [
       "Initialize `l = 0, zeros = 0, best = 0`.",
       "For `r, bit` in `enumerate(nums)`: if `bit == 0`, `zeros += 1`.",
@@ -2160,7 +2491,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(n) init / O(1) query",
     optimalSpace: "O(n)",
     hints: ["Pad `prefix` with a leading `0` so `left == 0` needs no special case."],
-    keyInsight: "Store `prefix[i + 1] = prefix[i] + nums[i]` so `sumRange(l, r)` is `prefix[r + 1] - prefix[l]`.",
+    keyInsight:
+      "Store `prefix[i + 1] = prefix[i] + nums[i]` so `sumRange(l, r)` is `prefix[r + 1] - prefix[l]`.",
     approachSteps: [
       "In `__init__`, build `self.prefix = [0]` and append `self.prefix[-1] + x` for each `x`.",
       "In `sumRange(left, right)`, return `self.prefix[right + 1] - self.prefix[left]`.",
@@ -2181,7 +2513,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
     hints: ["`right_sum = total - left_sum - nums[i]`."],
-    keyInsight: "Compute `total = sum(nums)` once, then check `left_sum == total - left_sum - x` in a single O(1)-space pass.",
+    keyInsight:
+      "Compute `total = sum(nums)` once, then check `left_sum == total - left_sum - x` in a single O(1)-space pass.",
     approachSteps: [
       "Compute `total = sum(nums)` and `left = 0`.",
       "For `i, x` in `enumerate(nums)`: if `left == total - left - x`, return `i`; else `left += x`.",
@@ -2202,8 +2535,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Prefix Sum + Hash Map",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["Negatives prevent Sliding Window.", "Count how many earlier prefixes equal `running_sum - k`."],
-    keyInsight: "Seed `counts = {0: 1}` and add `counts[running - k]` at each step before incrementing `counts[running]`.",
+    hints: [
+      "Negatives prevent Sliding Window.",
+      "Count how many earlier prefixes equal `running_sum - k`.",
+    ],
+    keyInsight:
+      "Seed `counts = {0: 1}` and add `counts[running - k]` at each step before incrementing `counts[running]`.",
     approachSteps: [
       "Initialize `counts = defaultdict(int); counts[0] = 1`, `running = 0, ans = 0`.",
       "For `x` in `nums`: `running += x`, `ans += counts[running - k]`, `counts[running] += 1`.",
@@ -2224,8 +2561,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Prefix Sum + Hash Map",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["Replace `0` with `-1` so equal `0`s and `1`s means subarray sum `0`.", "Store the earliest index of each prefix sum."],
-    keyInsight: "Treat `0` as `-1` and store `first_idx[balance]` (seeded with `{0: -1}`); when `balance` repeats, `i - first_idx[balance]` is balanced.",
+    hints: [
+      "Replace `0` with `-1` so equal `0`s and `1`s means subarray sum `0`.",
+      "Store the earliest index of each prefix sum.",
+    ],
+    keyInsight:
+      "Treat `0` as `-1` and store `first_idx[balance]` (seeded with `{0: -1}`); when `balance` repeats, `i - first_idx[balance]` is balanced.",
     approachSteps: [
       "Initialize `first_idx = {0: -1}`, `balance = 0`, `best = 0`.",
       "For `i, bit` in `enumerate(nums)`: add `+1` for `1` or `-1` for `0`.",
@@ -2246,8 +2587,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Kadane's Algorithm",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Should you extend the previous subarray or start fresh at `nums[i]`?", "Initialize `curr` and `best` with `nums[0]` for all-negative arrays."],
-    keyInsight: "Kadane's recurrence `curr = max(x, curr + x)` resets whenever the running prefix turns negative, then updates `best = max(best, curr)`.",
+    hints: [
+      "Should you extend the previous subarray or start fresh at `nums[i]`?",
+      "Initialize `curr` and `best` with `nums[0]` for all-negative arrays.",
+    ],
+    keyInsight:
+      "Kadane's recurrence `curr = max(x, curr + x)` resets whenever the running prefix turns negative, then updates `best = max(best, curr)`.",
     approachSteps: [
       "Initialize `curr = best = nums[0]`.",
       "For `x` in `nums[1:]`: `curr = max(x, curr + x)` and `best = max(best, curr)`.",
@@ -2268,8 +2613,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Kadane Max/Min Product",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["A negative number flips the most negative product into the largest positive product.", "Track both `curr_max` and `curr_min`."],
-    keyInsight: "Maintain both `curr_max` and `curr_min` at every index; when `x < 0`, swap them before multiplying.",
+    hints: [
+      "A negative number flips the most negative product into the largest positive product.",
+      "Track both `curr_max` and `curr_min`.",
+    ],
+    keyInsight:
+      "Maintain both `curr_max` and `curr_min` at every index; when `x < 0`, swap them before multiplying.",
     approachSteps: [
       "Initialize `curr_max = curr_min = best = nums[0]`.",
       "For `x` in `nums[1:]`: if `x < 0`, swap `curr_max, curr_min`.",
@@ -2290,8 +2639,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sliding Window Product",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["All elements are positive integers >= 1.", "Each valid window `[l, r]` contributes `r - l + 1` subarrays ending at `r`."],
-    keyInsight: "Maintain `prod < k` with a sliding window; once valid, add `r - l + 1` subarrays ending at `r`.",
+    hints: [
+      "All elements are positive integers >= 1.",
+      "Each valid window `[l, r]` contributes `r - l + 1` subarrays ending at `r`.",
+    ],
+    keyInsight:
+      "Maintain `prod < k` with a sliding window; once valid, add `r - l + 1` subarrays ending at `r`.",
     approachSteps: [
       "If `k <= 1`, return `0`.",
       "Initialize `l = 0, prod = 1, ans = 0`.",
@@ -2312,8 +2665,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "2D Prefix Sum",
     optimalTime: "O(m * n) init / O(1) query",
     optimalSpace: "O(m * n)",
-    hints: ["Pad a `(m + 1) x (n + 1)` matrix with zeros.", "Use inclusion-exclusion: add top-left overlap back once."],
-    keyInsight: "Precompute `P[r+1][c+1] = matrix[r][c] + P[r][c+1] + P[r+1][c] - P[r][c]` for O(1) submatrix sums.",
+    hints: [
+      "Pad a `(m + 1) x (n + 1)` matrix with zeros.",
+      "Use inclusion-exclusion: add top-left overlap back once.",
+    ],
+    keyInsight:
+      "Precompute `P[r+1][c+1] = matrix[r][c] + P[r][c+1] + P[r+1][c] - P[r][c]` for O(1) submatrix sums.",
     approachSteps: [
       "Allocate `(m + 1) x (n + 1)` zero-padded `P`.",
       "Fill `P` row by row using inclusion-exclusion.",
@@ -2334,8 +2691,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Prefix Sum Modulo + Map",
     optimalTime: "O(n)",
     optimalSpace: "O(min(n, k))",
-    hints: ["Two prefixes with the same remainder modulo `k` have a difference divisible by `k`.", "Python's `% k` is always in `0..k-1`."],
-    keyInsight: "Count prefix remainders `running % k` seeded with `{0: 1}` and add `rem_counts[rem]` before incrementing.",
+    hints: [
+      "Two prefixes with the same remainder modulo `k` have a difference divisible by `k`.",
+      "Python's `% k` is always in `0..k-1`.",
+    ],
+    keyInsight:
+      "Count prefix remainders `running % k` seeded with `{0: 1}` and add `rem_counts[rem]` before incrementing.",
     approachSteps: [
       "Initialize `rem_counts = {0: 1}`, `running = 0, ans = 0`.",
       "For `x` in `nums`: `running = (running + x) % k`, `ans += rem_counts.get(running, 0)`.",
@@ -2359,7 +2720,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(log n)",
     optimalSpace: "O(1)",
     hints: ["Compare `nums[mid]` with `target` and discard half the range."],
-    keyInsight: "Maintain closed bounds `[l, r]` with `while l <= r` and shrink by `mid ± 1`.",
+    keyInsight:
+      "Maintain closed bounds `[l, r]` with `while l <= r` and shrink by `mid ± 1`.",
     approachSteps: [
       "Set `l = 0, r = len(nums) - 1`.",
       "While `l <= r`: compute `mid = l + (r - l) // 2`.",
@@ -2381,7 +2743,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(log n)",
     optimalSpace: "O(1)",
     hints: ["When the loop ends with `l > r`, `l` is the first index >= `target`."],
-    keyInsight: "Standard `l <= r` binary search naturally leaves `l` at the lower-bound insertion index.",
+    keyInsight:
+      "Standard `l <= r` binary search naturally leaves `l` at the lower-bound insertion index.",
     approachSteps: [
       "Run `l = 0, r = len(nums) - 1` binary search.",
       "If `nums[mid] == target`, return `mid`; if `< target`, `l = mid + 1`; else `r = mid - 1`.",
@@ -2403,7 +2766,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(log n)",
     optimalSpace: "O(1)",
     hints: ["Treat `1..n` as a sorted implicit range and query `guess(mid)`."],
-    keyInsight: "Binary search `[1, n]` using `guess(mid)` feedback (`0` found, `-1` lower, `1` higher).",
+    keyInsight:
+      "Binary search `[1, n]` using `guess(mid)` feedback (`0` found, `-1` lower, `1` higher).",
     approachSteps: [
       "Set `l = 1, r = n`.",
       "Check `g = guess(mid)`: return `mid` if `0`, `r = mid - 1` if `-1`, `l = mid + 1` if `1`.",
@@ -2424,7 +2788,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(log n)",
     optimalSpace: "O(1)",
     hints: ["Run two biased binary searches: one biased left, one biased right."],
-    keyInsight: "Do not stop on the first match; record `ans = mid` and keep searching left for first, right for last.",
+    keyInsight:
+      "Do not stop on the first match; record `ans = mid` and keep searching left for first, right for last.",
     approachSteps: [
       "Write `find_bound(is_first)` helper using `l <= r`.",
       "When `nums[mid] == target`, save `idx = mid` and set `r = mid - 1` (if `is_first`) or `l = mid + 1`.",
@@ -2445,8 +2810,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Rotated Binary Search",
     optimalTime: "O(log n)",
     optimalSpace: "O(1)",
-    hints: ["At least one of `[l..mid]` or `[mid..r]` is always sorted.", "Check if `target` lies inside the sorted half."],
-    keyInsight: "Identify which half is sorted (`nums[l] <= nums[mid]`), then test whether `target` falls within that sorted range.",
+    hints: [
+      "At least one of `[l..mid]` or `[mid..r]` is always sorted.",
+      "Check if `target` lies inside the sorted half.",
+    ],
+    keyInsight:
+      "Identify which half is sorted (`nums[l] <= nums[mid]`), then test whether `target` falls within that sorted range.",
     approachSteps: [
       "Set `l = 0, r = len(nums) - 1`.",
       "If `nums[l] <= nums[mid]`, left half is sorted: keep left if `nums[l] <= target < nums[mid]`, else go right.",
@@ -2467,8 +2836,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Rotated Binary Search",
     optimalTime: "O(log n)",
     optimalSpace: "O(1)",
-    hints: ["Compare `nums[mid]` with `nums[r]`.", "If `nums[mid] > nums[r]`, the pivot (minimum) is strictly to the right."],
-    keyInsight: "Use `while l < r`: if `nums[mid] > nums[r]`, `l = mid + 1`; else `r = mid`.",
+    hints: [
+      "Compare `nums[mid]` with `nums[r]`.",
+      "If `nums[mid] > nums[r]`, the pivot (minimum) is strictly to the right.",
+    ],
+    keyInsight:
+      "Use `while l < r`: if `nums[mid] > nums[r]`, `l = mid + 1`; else `r = mid`.",
     approachSteps: [
       "Set `l = 0, r = len(nums) - 1`.",
       "While `l < r`: `mid = (l + r) // 2`; if `nums[mid] > nums[r]`, `l = mid + 1`, else `r = mid`.",
@@ -2489,7 +2862,10 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Flattened 2D Binary Search",
     optimalTime: "O(log(m * n))",
     optimalSpace: "O(1)",
-    hints: ["Treat the `m x n` matrix as a virtual sorted array of length `m * n`.", "Map `mid` via `divmod(mid, n)`."],
+    hints: [
+      "Treat the `m x n` matrix as a virtual sorted array of length `m * n`.",
+      "Map `mid` via `divmod(mid, n)`.",
+    ],
     keyInsight: "Binary search `[0, m * n - 1]` and index `matrix[mid // n][mid % n]`.",
     approachSteps: [
       "Set `m, n = len(matrix), len(matrix[0])` and `l, r = 0, m * n - 1`.",
@@ -2511,8 +2887,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Binary Search on Answer",
     optimalTime: "O(n log max(piles))",
     optimalSpace: "O(1)",
-    hints: ["Can Koko finish in `h` hours at speed `k`? That predicate is monotonic.", "Search `[1, max(piles)]`."],
-    keyInsight: "Binary search the eating speed `k` in `[1, max(piles)]` using integer ceiling `(p + k - 1) // k`.",
+    hints: [
+      "Can Koko finish in `h` hours at speed `k`? That predicate is monotonic.",
+      "Search `[1, max(piles)]`.",
+    ],
+    keyInsight:
+      "Binary search the eating speed `k` in `[1, max(piles)]` using integer ceiling `(p + k - 1) // k`.",
     approachSteps: [
       "Set `l = 1, r = max(piles), ans = r`.",
       "For `mid`, compute total hours `sum((p + mid - 1) // mid for p in piles)`.",
@@ -2533,8 +2913,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Binary Search Partition",
     optimalTime: "O(log(min(m, n)))",
     optimalSpace: "O(1)",
-    hints: ["Binary search how many elements `i` to take from the shorter array.", "`j = (m + n + 1) // 2 - i` is then fixed."],
-    keyInsight: "Partition both arrays so `left_A <= right_B` and `left_B <= right_A`, binary searching on the shorter array.",
+    hints: [
+      "Binary search how many elements `i` to take from the shorter array.",
+      "`j = (m + n + 1) // 2 - i` is then fixed.",
+    ],
+    keyInsight:
+      "Partition both arrays so `left_A <= right_B` and `left_B <= right_A`, binary searching on the shorter array.",
     approachSteps: [
       "Ensure `len(A) <= len(B)`; set `half = (len(A) + len(B) + 1) // 2`.",
       "Binary search `i` in `[0, len(A)]` with `j = half - i`.",
@@ -2555,8 +2939,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Binary Search on Answer",
     optimalTime: "O(n log sum(nums))",
     optimalSpace: "O(1)",
-    hints: ["What is the minimum and maximum possible largest-subarray sum?", "Greedily pack elements until exceeding `mid` to count subarrays needed."],
-    keyInsight: "Binary search the max-subarray cap in `[max(nums), sum(nums)]` and greedily verify if `<= k` splits suffice.",
+    hints: [
+      "What is the minimum and maximum possible largest-subarray sum?",
+      "Greedily pack elements until exceeding `mid` to count subarrays needed.",
+    ],
+    keyInsight:
+      "Binary search the max-subarray cap in `[max(nums), sum(nums)]` and greedily verify if `<= k` splits suffice.",
     approachSteps: [
       "Set `l = max(nums), r = sum(nums), ans = r`.",
       "In `can_split(cap)`: greedily accumulate `curr`; start a new subarray when `curr + x > cap`.",
@@ -2579,8 +2967,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Backward Merge Pointers",
     optimalTime: "O(m + n)",
     optimalSpace: "O(1)",
-    hints: ["Merging from the front overwrites `nums1`.", "Fill `nums1` from index `m + n - 1` backward."],
-    keyInsight: "Compare `nums1[p1]` and `nums2[p2]` from the back and write the larger value at `write = m + n - 1`.",
+    hints: [
+      "Merging from the front overwrites `nums1`.",
+      "Fill `nums1` from index `m + n - 1` backward.",
+    ],
+    keyInsight:
+      "Compare `nums1[p1]` and `nums2[p2]` from the back and write the larger value at `write = m + n - 1`.",
     approachSteps: [
       "Set `p1 = m - 1, p2 = n - 1, write = m + n - 1`.",
       "While `p2 >= 0`: write `nums1[p1]` if `p1 >= 0 and nums1[p1] > nums2[p2]`, else `nums2[p2]`.",
@@ -2601,8 +2993,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sort + Linear Interval Merge",
     optimalTime: "O(n log n)",
     optimalSpace: "O(n)",
-    hints: ["Sort intervals by start time.", "Overlap occurs when `start <= merged[-1][1]`."],
-    keyInsight: "Sort by start time and extend `merged[-1][1] = max(merged[-1][1], end)` whenever `start <= merged[-1][1]`.",
+    hints: [
+      "Sort intervals by start time.",
+      "Overlap occurs when `start <= merged[-1][1]`.",
+    ],
+    keyInsight:
+      "Sort by start time and extend `merged[-1][1] = max(merged[-1][1], end)` whenever `start <= merged[-1][1]`.",
     approachSteps: [
       "Sort `intervals` by `x[0]`.",
       "Initialize `merged = [intervals[0]]`.",
@@ -2623,8 +3019,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Linear Interval Merge",
     optimalTime: "O(n)",
     optimalSpace: "O(n)",
-    hints: ["Input is already sorted and non-overlapping.", "Split into 3 phases: strictly before, overlapping, strictly after."],
-    keyInsight: "Append intervals ending before `newInterval[0]`, merge all overlapping ones into `newInterval`, then append the rest.",
+    hints: [
+      "Input is already sorted and non-overlapping.",
+      "Split into 3 phases: strictly before, overlapping, strictly after.",
+    ],
+    keyInsight:
+      "Append intervals ending before `newInterval[0]`, merge all overlapping ones into `newInterval`, then append the rest.",
     approachSteps: [
       "While `i < n and intervals[i][1] < newInterval[0]`: append `intervals[i]`.",
       "While `i < n and intervals[i][0] <= newInterval[1]`: expand `newInterval` min-start / max-end.",
@@ -2645,8 +3045,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Greedy Sort by End",
     optimalTime: "O(n log n)",
     optimalSpace: "O(n) (Timsort)",
-    hints: ["Always keep the interval that finishes earliest.", "Touching endpoints `[1, 2]` and `[2, 3]` do not overlap."],
-    keyInsight: "Sort by end time; increment `removals` if `start < prev_end`, otherwise update `prev_end = end`.",
+    hints: [
+      "Always keep the interval that finishes earliest.",
+      "Touching endpoints `[1, 2]` and `[2, 3]` do not overlap.",
+    ],
+    keyInsight:
+      "Sort by end time; increment `removals` if `start < prev_end`, otherwise update `prev_end = end`.",
     approachSteps: [
       "Sort `intervals` by `x[1]`.",
       "Set `prev_end = intervals[0][1]`, `removals = 0`.",
@@ -2668,7 +3072,8 @@ export const dsaProblems1To60: DSAProblem[] = [
     optimalTime: "O(n log n)",
     optimalSpace: "O(n) (Timsort)",
     hints: ["Sort by start time and check adjacent meetings."],
-    keyInsight: "After sorting by start time, a conflict exists iff any `intervals[i][0] < intervals[i - 1][1]`.",
+    keyInsight:
+      "After sorting by start time, a conflict exists iff any `intervals[i][0] < intervals[i - 1][1]`.",
     approachSteps: [
       "Sort `intervals` by start time.",
       "For `i` from `1` to `len(intervals) - 1`: if `intervals[i][0] < intervals[i - 1][1]`, return `False`.",
@@ -2689,8 +3094,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Sweep Line / Min-Heap",
     optimalTime: "O(n log n)",
     optimalSpace: "O(n)",
-    hints: ["Track the earliest-ending active meeting in a min-heap.", "If `start >= heap[0]`, reuse that room (`heappop`)."],
-    keyInsight: "Sort meetings by start time and maintain active end times in a min-heap; `len(heap)` is the peak room count.",
+    hints: [
+      "Track the earliest-ending active meeting in a min-heap.",
+      "If `start >= heap[0]`, reuse that room (`heappop`).",
+    ],
+    keyInsight:
+      "Sort meetings by start time and maintain active end times in a min-heap; `len(heap)` is the peak room count.",
     approachSteps: [
       "Sort `intervals` by `x[0]` and initialize `heap = []`.",
       "For `start, end` in `intervals`: if `heap and heap[0] <= start`, `heapq.heappop(heap)`.",
@@ -2711,8 +3120,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Greedy Sort by End",
     optimalTime: "O(n log n)",
     optimalSpace: "O(n) (Timsort)",
-    hints: ["Shoot an arrow at the earliest right boundary `prev_end`.", "Here touching endpoints DO share an arrow (`start <= prev_end`)."],
-    keyInsight: "Sort balloons by `x_end`; shoot at `prev_end` and only add a new arrow when `start > prev_end`.",
+    hints: [
+      "Shoot an arrow at the earliest right boundary `prev_end`.",
+      "Here touching endpoints DO share an arrow (`start <= prev_end`).",
+    ],
+    keyInsight:
+      "Sort balloons by `x_end`; shoot at `prev_end` and only add a new arrow when `start > prev_end`.",
     approachSteps: [
       "Sort `points` by `x[1]`.",
       "Initialize `arrows = 1`, `arrow_pos = points[0][1]`.",
@@ -2733,8 +3146,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Offline Sort + Min-Heap",
     optimalTime: "O(n log n + q log q)",
     optimalSpace: "O(n + q)",
-    hints: ["Sort both intervals and queries (preserving original query indices).", "Push `(length, right)` into a min-heap while `left <= q`, then pop expired `right < q`."],
-    keyInsight: "Process sorted queries offline with a min-heap keyed by `(interval_length, right_end)` to lazily evict expired intervals.",
+    hints: [
+      "Sort both intervals and queries (preserving original query indices).",
+      "Push `(length, right)` into a min-heap while `left <= q`, then pop expired `right < q`.",
+    ],
+    keyInsight:
+      "Process sorted queries offline with a min-heap keyed by `(interval_length, right_end)` to lazily evict expired intervals.",
     approachSteps: [
       "Sort `intervals` by start; sort `(q, idx)` pairs.",
       "For each `q`: push `(r - l + 1, r)` for all intervals with `l <= q`.",
@@ -2755,8 +3172,11 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Dutch National Flag",
     optimalTime: "O(n)",
     optimalSpace: "O(1)",
-    hints: ["Maintain 3 regions: `[0..low-1]` are 0s, `[low..mid-1]` are 1s, `[high+1..n-1]` are 2s."],
-    keyInsight: "On `nums[mid] == 0` swap with `low` and advance both; on `2` swap with `high` and decrement `high` only (re-inspect swapped element).",
+    hints: [
+      "Maintain 3 regions: `[0..low-1]` are 0s, `[low..mid-1]` are 1s, `[high+1..n-1]` are 2s.",
+    ],
+    keyInsight:
+      "On `nums[mid] == 0` swap with `low` and advance both; on `2` swap with `high` and decrement `high` only (re-inspect swapped element).",
     approachSteps: [
       "Set `low = 0, mid = 0, high = len(nums) - 1`.",
       "While `mid <= high`: handle `0` (swap `low`, `low += 1, mid += 1`), `1` (`mid += 1`), `2` (swap `high`, `high -= 1`).",
@@ -2776,8 +3196,12 @@ export const dsaProblems1To60: DSAProblem[] = [
     pattern: "Custom Comparator Sort",
     optimalTime: "O(k * n log n)",
     optimalSpace: "O(n * k)",
-    hints: ["Compare `a + b` vs `b + a` as strings.", "Guard against `['0', '0']` returning `'00'`."],
-    keyInsight: "Sort stringified numbers using `cmp_to_key(lambda a, b: -1 if a + b > b + a else 1)` and collapse leading `'0'`.",
+    hints: [
+      "Compare `a + b` vs `b + a` as strings.",
+      "Guard against `['0', '0']` returning `'00'`.",
+    ],
+    keyInsight:
+      "Sort stringified numbers using `cmp_to_key(lambda a, b: -1 if a + b > b + a else 1)` and collapse leading `'0'`.",
     approachSteps: [
       "Convert `nums` to `strs = [str(x) for x in nums]`.",
       "Sort with `functools.cmp_to_key` comparing `a + b` vs `b + a`.",

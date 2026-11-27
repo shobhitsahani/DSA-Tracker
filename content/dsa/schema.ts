@@ -68,6 +68,7 @@ export const dsaTopicSchema = z.object({
   subtopics: z.array(dsaSubtopicSchema).min(1),
   resources: z.array(dsaResourceSchema).default([]),
   estimatedMinutes: z.number().int().positive().optional(),
+  visualizerId: dsaVisualizerIdSchema.optional(),
 });
 export type DSATopic = z.infer<typeof dsaTopicSchema>;
 

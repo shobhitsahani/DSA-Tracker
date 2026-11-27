@@ -1,8 +1,9 @@
 import { aiEngineerTrack } from "./ai-engineer";
 import { backendTrack } from "./backend";
+import { dsaTrack } from "./dsa";
 import type { TrackContent } from "@/content/schema";
 
-export const trackContents: TrackContent[] = [backendTrack, aiEngineerTrack];
+export const trackContents: TrackContent[] = [backendTrack, aiEngineerTrack, dsaTrack];
 
 export const trackSlugs = trackContents.map((track) => track.slug);
 
