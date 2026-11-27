@@ -1,0 +1,418 @@
+@import "@xyflow/react/dist/style.css" layer(base);
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./themes.css";
+
+/*
+ * Both dark themes share the `dark:` utilities. The attribute is set on <html>
+ * by the blocking theme script and kept in sync by the theme provider.
+ */
+@custom-variant dark (&:where([data-theme="black"], [data-theme="purple"], [data-theme="black"] *, [data-theme="purple"] *));
+
+@theme inline {
+  --font-sans: var(--font-instrument);
+  --font-display: var(--font-bricolage);
+  --font-heading: var(--font-bricolage);
+  --font-mono: var(--font-jetbrains);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--phase-1);
+  --color-chart-2: var(--phase-2);
+  --color-chart-3: var(--phase-3);
+  --color-chart-4: var(--phase-4);
+  --color-chart-5: var(--fg-muted);
+  --color-sidebar: var(--surface-0);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--brand);
+  --color-sidebar-primary-foreground: var(--on-brand);
+  --color-sidebar-accent: var(--surface-2);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--focus-ring);
+
+  --color-canvas: var(--surface-0);
+  --color-panel: var(--surface-1);
+  --color-raised: var(--surface-2);
+  --color-field: var(--surface-3);
+  --color-ink: var(--fg);
+  --color-ink-muted: var(--fg-muted);
+  --color-ink-subtle: var(--fg-faint);
+  --color-hairline: var(--border);
+  --color-hairline-strong: var(--border-strong);
+  --color-phase-1: var(--phase-1);
+  --color-phase-2: var(--phase-2);
+  --color-phase-3: var(--phase-3);
+  --color-phase-4: var(--phase-4);
+  --color-phase-5: var(--phase-5);
+  --color-phase-contrast: var(--phase-contrast);
+  --color-track-accent: var(--track-accent);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-highlight: var(--highlight);
+  --color-focus-ring: var(--focus-ring);
+  --color-chrome-highlight: var(--chrome-highlight);
+  --color-chrome-indicator: var(--chrome-indicator);
+  --color-grid: var(--grid);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-scene-ground: var(--scene-ground);
+  --color-scene-block: var(--scene-block);
+  --color-scene-edge: var(--scene-edge);
+  --color-scene-key-light: var(--scene-key-light);
+  --color-scene-rim-light: var(--scene-rim-light);
+  --color-scene-fog: var(--scene-fog);
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
+  --radius: 6px;
+
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.3;
+  --text-micro--letter-spacing: 0.14em;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.35;
+  --text-label--letter-spacing: 0.06em;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-body--letter-spacing: -0.005em;
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.55;
+  --text-body-lg--letter-spacing: -0.01em;
+  --text-title-sm: 1.375rem;
+  --text-title-sm--line-height: 1.25;
+  --text-title-sm--letter-spacing: -0.02em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+  --text-display-sm: 2.5rem;
+  --text-display-sm--line-height: 1.03;
+  --text-display-sm--letter-spacing: -0.035em;
+  --text-display: 3.5rem;
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.045em;
+  --text-readout: 4.5rem;
+  --text-readout--line-height: 0.9;
+  --text-readout--letter-spacing: -0.05em;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-expo: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --shadow-panel: var(--panel-shadow);
+  --shadow-lift: var(--lift-shadow);
+}
+
+@keyframes current-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sheet-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes sheet-in-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-out-bottom {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+.sheet-popup[data-open] {
+  animation: sheet-in-right 220ms var(--ease-out-expo);
+}
+
+.sheet-popup[data-closed] {
+  animation: sheet-out-right 150ms var(--ease-in-out-expo);
+}
+
+@media (max-width: 639px) {
+  .sheet-popup {
+    inset: auto 0 0;
+    height: 92dvh;
+    max-width: none;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+
+  .sheet-popup[data-open] {
+    animation-name: sheet-in-bottom;
+  }
+
+  .sheet-popup[data-closed] {
+    animation-name: sheet-out-bottom;
+  }
+}
+
+@keyframes sel-draw {
+  from {
+    stroke-dashoffset: var(--check-length, 24);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, var(--grid) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+@utility dot-grid-sm {
+  background-image: radial-gradient(circle at 1px 1px, var(--grid) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+html:is([data-theme="black"], [data-theme="purple"])
+  input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+@utility phase-wash {
+  background-color: color-mix(
+    in oklch,
+    var(--topic-accent, var(--phase-1)) 7%,
+    transparent
+  );
+}
+
+@utility pulse-dot {
+  animation: current-pulse 2.4s ease-in-out infinite;
+}
+
+@utility hairline-b {
+  border-bottom: 1px solid var(--border);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    font-family: var(--font-instrument);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-instrument);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-bricolage);
+    text-wrap: balance;
+  }
+
+  .font-mono,
+  code,
+  kbd,
+  samp {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  ::selection {
+    background: var(--selection);
+    color: var(--fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: var(--radius-4xl);
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+  }
+
+  html:is([data-theme="black"], [data-theme="purple"])
+    input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: 0.55;
+  }
+}
+
+/* React Flow: nodes/edges keep phase tokens; chrome follows the theme. */
+.react-flow {
+  --xy-background-color-default: transparent;
+  --xy-background-pattern-dots-color-default: var(--grid);
+  --xy-background-pattern-lines-color-default: var(--grid);
+  --xy-edge-stroke-default: var(--border-strong);
+  --xy-edge-stroke-selected-default: var(--focus-ring);
+  --xy-handle-background-color-default: var(--surface-2);
+  --xy-handle-border-color-default: var(--border-strong);
+  --xy-minimap-background-color-default: var(--surface-1);
+  --xy-minimap-mask-background-color-default: color-mix(
+    in oklch,
+    var(--bg) 62%,
+    transparent
+  );
+  --xy-minimap-node-background-color-default: var(--surface-3);
+  --xy-controls-button-background-color-default: var(--surface-1);
+  --xy-controls-button-background-color-hover-default: var(--surface-2);
+  --xy-controls-button-color-default: var(--fg);
+  --xy-controls-button-color-hover-default: var(--fg);
+  --xy-controls-button-border-color-default: var(--border);
+  --xy-controls-box-shadow-default: 0 0 0 1px var(--border);
+}
+
+.react-flow__pane {
+  background-color: transparent !important;
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--border);
+}
+
+/* Theme changes crossfade with View Transitions; the provider falls back to a
+   Motion overlay when the API is unavailable. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-old(root) {
+  animation-name: theme-fade-out;
+}
+
+::view-transition-new(root) {
+  animation-name: theme-fade-in;
+}
+
+@keyframes theme-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes theme-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,17 @@
+node_modules
+.next
+drizzle
+package-lock.json
+screenshots
+tmp-app
+app/themes.css
+app/icon.svg
+
+.agents
+.github/skills
+.github/agents
+.codex
+opencode.json
+GOAL.md
+
+.husky
