@@ -21,7 +21,10 @@ import {
   updateLocalDSASnapshot,
   writeLocalDSASnapshot,
 } from "@/lib/dsa/local-store";
-import { evaluateMockInterviewSession } from "@/lib/dsa/mock-interview";
+import {
+  evaluateMockInterviewSession,
+  normalizeMockInterviewResult,
+} from "@/lib/dsa/mock-interview";
 import {
   getProblemProgress,
   isProblemSolved,
@@ -320,6 +323,7 @@ async function replaceDSASnapshotInDb(snapshot: DSASnapshot): Promise<DSASnapsho
           results: m.results,
           overallScore: m.overallScore,
           notes: m.notes,
+          sandboxMetadata: buildSandboxMetadata(m.results),
         })),
       );
     }
@@ -627,11 +631,25 @@ export async function createDSAMockInterview(input: {
   return { session, snapshot };
 }
 
+function buildSandboxMetadata(
+  results: MockInterviewResult[],
+): Record<string, unknown> | null {
+  const verified = results.filter((r) => r.sandboxVerified);
+  if (verified.length === 0) return null;
+  return {
+    verifiedCount: verified.length,
+    totalTestsPassed: verified.reduce((acc, r) => acc + r.testsPassed, 0),
+    totalTests: verified.reduce((acc, r) => acc + r.testsTotal, 0),
+    anyTimedOut: verified.some((r) => r.timedOut),
+  };
+}
+
 export async function completeDSAMockInterview(
   sessionId: string,
   input: { results: MockInterviewResult[]; notes?: string },
 ): Promise<{ session: MockInterviewSession; snapshot: DSASnapshot }> {
   let updatedSession: MockInterviewSession | null = null;
+  const normalizedResults = input.results.map(normalizeMockInterviewResult);
   const snapshot = await mutateDSA((current) => {
     const idx = current.mockInterviews.findIndex((m) => m.id === sessionId);
     if (idx === -1) {
@@ -641,12 +659,12 @@ export async function completeDSAMockInterview(
     const evaluation = evaluateMockInterviewSession({
       durationMinutes: existing.durationMinutes,
       problemIds: existing.problemIds,
-      results: input.results,
+      results: normalizedResults,
     });
     updatedSession = {
       ...existing,
       completedAt: new Date().toISOString(),
-      results: input.results,
+      results: normalizedResults,
       overallScore: evaluation.overallScore,
       notes: input.notes ?? existing.notes,
     };
