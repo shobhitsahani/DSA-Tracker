@@ -30,10 +30,7 @@ import {
   clampPercent,
   recordLessonVisit,
 } from "@/lib/dsa/progress";
-import {
-  calculateDSAReadiness,
-  DSA_READINESS_CATEGORIES,
-} from "@/lib/dsa/readiness";
+import { calculateDSAReadiness, DSA_READINESS_CATEGORIES } from "@/lib/dsa/readiness";
 import {
   applyRevisionAttempt,
   buildRevisionQueue,
@@ -123,8 +120,7 @@ function makeTestCurriculum(): DSACurriculum {
   for (let p = 1; p <= 18; p += 1) {
     const ids: number[] = [];
     for (let k = 0; k < 10; k += 1) {
-      const diff: DSAProblem["difficulty"] =
-        k < 3 ? "Easy" : k < 8 ? "Medium" : "Hard";
+      const diff: DSAProblem["difficulty"] = k < 3 ? "Easy" : k < 8 ? "Medium" : "Hard";
       problems.push(makeProblem(nextId, p, diff));
       ids.push(nextId);
       nextId += 1;
@@ -382,7 +378,12 @@ describe("DSA Engine — Timeline, Readiness & Mock Interview", () => {
     const custom = buildDSATimeline(
       curriculum,
       snapshot,
-      { dailyHours: 3, studyDaysPerWeek: 5, revisionDaysPerWeek: 2, startDate: "2026-11-29" },
+      {
+        dailyHours: 3,
+        studyDaysPerWeek: 5,
+        revisionDaysPerWeek: 2,
+        startDate: "2026-11-29",
+      },
       now,
     );
     expect(custom.weeklyStudyHours).toBe(15);
@@ -462,6 +463,12 @@ describe("DSA Engine — Timeline, Readiness & Mock Interview", () => {
           usedHint: false,
           codeQualityScore: 5,
           communicationScore: 4,
+          submittedCode: "",
+          testsPassed: 0,
+          testsTotal: 0,
+          runtimeMs: null,
+          timedOut: false,
+          sandboxVerified: false,
         },
         {
           problemId: q45[1]!.id,
@@ -470,6 +477,12 @@ describe("DSA Engine — Timeline, Readiness & Mock Interview", () => {
           usedHint: true,
           codeQualityScore: 4,
           communicationScore: 4,
+          submittedCode: "",
+          testsPassed: 0,
+          testsTotal: 0,
+          runtimeMs: null,
+          timedOut: false,
+          sandboxVerified: false,
         },
       ],
     });
@@ -503,10 +516,13 @@ describe("DSA Engine — Backup, Undo, Local Store & Migration", () => {
       const initial = await readLocalDSASnapshot(storePath);
       expect(initial.problems).toEqual({});
 
-      await updateLocalDSASnapshot((curr) => ({
-        ...curr,
-        settings: { ...curr.settings, dailyProblemTarget: 4 },
-      }), storePath);
+      await updateLocalDSASnapshot(
+        (curr) => ({
+          ...curr,
+          settings: { ...curr.settings, dailyProblemTarget: 4 },
+        }),
+        storePath,
+      );
 
       const reloaded = await readLocalDSASnapshot(storePath);
       expect(reloaded.settings.dailyProblemTarget).toBe(4);

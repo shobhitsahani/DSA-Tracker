@@ -103,8 +103,50 @@ export const mockInterviewResultSchema = z.object({
   usedHint: z.boolean(),
   codeQualityScore: z.number().int().min(1).max(5).nullable().default(null),
   communicationScore: z.number().int().min(1).max(5).nullable().default(null),
+  submittedCode: z.string().max(100_000).default(""),
+  testsPassed: z.number().int().nonnegative().default(0),
+  testsTotal: z.number().int().nonnegative().default(0),
+  runtimeMs: z.number().nonnegative().nullable().default(null),
+  timedOut: z.boolean().default(false),
+  sandboxVerified: z.boolean().default(false),
 });
 export type MockInterviewResult = z.infer<typeof mockInterviewResultSchema>;
+
+export const sandboxLanguageSchema = z.literal("python");
+export type SandboxLanguage = z.infer<typeof sandboxLanguageSchema>;
+
+export const sandboxExecuteModeSchema = z.enum(["run", "submit"]);
+export type SandboxExecuteMode = z.infer<typeof sandboxExecuteModeSchema>;
+
+export const sandboxExecuteRequestSchema = z.object({
+  sessionId: z.string().min(1),
+  problemId: z.number().int().min(1).max(180),
+  code: z.string().min(1).max(100_000),
+  mode: sandboxExecuteModeSchema,
+  language: sandboxLanguageSchema.default("python"),
+});
+export type SandboxExecuteRequest = z.infer<typeof sandboxExecuteRequestSchema>;
+
+export const sandboxTestCaseResultSchema = z.object({
+  name: z.string().min(1),
+  passed: z.boolean(),
+  expected: z.string(),
+  actual: z.string(),
+  error: z.string().nullable().default(null),
+});
+export type SandboxTestCaseResult = z.infer<typeof sandboxTestCaseResultSchema>;
+
+export const sandboxExecuteResponseSchema = z.object({
+  passedAll: z.boolean(),
+  passedCount: z.number().int().nonnegative(),
+  totalCount: z.number().int().nonnegative(),
+  runtimeMs: z.number().nonnegative().nullable(),
+  timedOut: z.boolean(),
+  stdout: z.string(),
+  stderr: z.string(),
+  testResults: z.array(sandboxTestCaseResultSchema),
+});
+export type SandboxExecuteResponse = z.infer<typeof sandboxExecuteResponseSchema>;
 
 export const mockInterviewSessionSchema = z.object({
   id: z.string().min(1),

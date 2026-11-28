@@ -120,6 +120,12 @@ export function MockInterviewPanel() {
           usedHint: false,
           codeQualityScore: 3,
           communicationScore: 3,
+          submittedCode: "",
+          testsPassed: 0,
+          testsTotal: 0,
+          runtimeMs: null,
+          timedOut: false,
+          sandboxVerified: false,
         };
       }
       setResults(initialResults);

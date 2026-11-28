@@ -343,7 +343,10 @@ export const dsaLessonProgress = pgTable(
     lessonId: text("lesson_id").notNull(),
     phaseOrder: integer("phase_order").notNull(),
     completed: boolean("completed").notNull().default(false),
-    completedSections: jsonb("completed_sections").$type<string[]>().notNull().default([]),
+    completedSections: jsonb("completed_sections")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     lastVisitedAt: timestamp("last_visited_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     notes: text("notes").notNull().default(""),
@@ -395,6 +398,7 @@ export const dsaMockInterviews = pgTable(
     results: jsonb("results").$type<MockInterviewResult[]>().notNull().default([]),
     overallScore: real("overall_score"),
     notes: text("notes").notNull().default(""),
+    sandboxMetadata: jsonb("sandbox_metadata").$type<Record<string, unknown> | null>(),
   },
   (table) => [
     index("dsa_mock_interviews_owner_time_idx").on(table.ownerId, table.startedAt),
