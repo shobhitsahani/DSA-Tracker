@@ -7,6 +7,7 @@ import {
   sandboxExecuteResponseSchema,
   sandboxTestCaseResultSchema,
   type SandboxExecuteResponse,
+  type SandboxLanguage,
 } from "@/types/dsa";
 
 export const SANDBOX_TIMEOUT_MS = 5000;
@@ -107,9 +108,80 @@ function parseSandboxStdout(rawStdout: string): {
   }
 }
 
-/** Executes a self-contained Python test-runner script in an E2B sandbox with a 5000ms timeout. */
-export async function executeSandboxPython(
+const COMPILED_LANGUAGE_CONFIG: Record<
+  "java" | "cpp",
+  { filePath: string; command: string }
+> = {
+  java: {
+    filePath: "/tmp/dsa/Main.java",
+    command: "javac /tmp/dsa/Main.java && java -cp /tmp/dsa Main",
+  },
+  cpp: {
+    filePath: "/tmp/dsa/main.cpp",
+    command: "g++ -std=c++17 -O2 /tmp/dsa/main.cpp -o /tmp/dsa/main && /tmp/dsa/main",
+  },
+};
+
+function isCommandExitError(
+  error: unknown,
+): error is { exitCode: number; stdout?: string; stderr?: string; message?: string } {
+  if (!error || typeof error !== "object") return false;
+  const record = error as { exitCode?: unknown };
+  return typeof record.exitCode === "number";
+}
+
+function buildTimeoutResponse(
+  runtimeMs: number,
+  timeoutMs: number,
+  stderr?: string,
+): SandboxExecuteResponse {
+  return sandboxExecuteResponseSchema.parse({
+    passedAll: false,
+    passedCount: 0,
+    totalCount: 0,
+    runtimeMs,
+    timedOut: true,
+    stdout: "",
+    stderr: stderr || `Execution timed out after ${timeoutMs}ms.`,
+    testResults: [],
+  });
+}
+
+function buildSandboxResponse(
+  rawStdout: string,
+  stderr: string,
+  runtimeMs: number,
+): SandboxExecuteResponse {
+  const { cleanStdout, parsedPayload } = parseSandboxStdout(rawStdout);
+  if (!parsedPayload) {
+    return sandboxExecuteResponseSchema.parse({
+      passedAll: false,
+      passedCount: 0,
+      totalCount: 0,
+      runtimeMs,
+      timedOut: false,
+      stdout: cleanStdout,
+      stderr,
+      testResults: [],
+    });
+  }
+
+  return sandboxExecuteResponseSchema.parse({
+    passedAll: parsedPayload.passedAll,
+    passedCount: parsedPayload.passedCount,
+    totalCount: parsedPayload.totalCount,
+    runtimeMs,
+    timedOut: false,
+    stdout: cleanStdout,
+    stderr,
+    testResults: parsedPayload.testResults,
+  });
+}
+
+/** Executes a self-contained test-runner script in an E2B sandbox for the given language. */
+export async function executeSandboxCode(
   script: string,
+  language: SandboxLanguage = "python",
   opts?: { timeoutMs?: number },
 ): Promise<SandboxExecuteResponse> {
   const apiKey = getE2BApiKey();
@@ -127,8 +199,31 @@ export async function executeSandboxPython(
       }, timeoutMs);
     });
 
+    if (language === "java" || language === "cpp") {
+      const config = COMPILED_LANGUAGE_CONFIG[language];
+      await Promise.race([
+        sandbox.files.write(config.filePath, script),
+        timeoutPromise,
+      ]);
+      const cmdResult = await Promise.race([
+        sandbox.commands.run(config.command, { timeoutMs }),
+        timeoutPromise,
+      ]);
+
+      const runtimeMs = Math.max(0, Date.now() - startedAt);
+      const rawStdout = cmdResult.stdout ?? "";
+      let stderr = [cmdResult.stderr?.trim(), cmdResult.error?.trim()]
+        .filter(Boolean)
+        .join("\n");
+      if (cmdResult.exitCode !== 0 && !stderr) {
+        stderr = `Command exited with code ${cmdResult.exitCode}.`;
+      }
+
+      return buildSandboxResponse(rawStdout, stderr, runtimeMs);
+    }
+
     const execution = await Promise.race([
-      sandbox.runCode(script, { timeoutMs }),
+      sandbox.runCode(script, { language, timeoutMs }),
       timeoutPromise,
     ]);
 
@@ -138,16 +233,7 @@ export async function executeSandboxPython(
 
     if (execution.error) {
       if (execution.error.name === "TimeoutError") {
-        return sandboxExecuteResponseSchema.parse({
-          passedAll: false,
-          passedCount: 0,
-          totalCount: 0,
-          runtimeMs,
-          timedOut: true,
-          stdout: "",
-          stderr: stderr || `Execution timed out after ${timeoutMs}ms.`,
-          testResults: [],
-        });
+        return buildTimeoutResponse(runtimeMs, timeoutMs, stderr);
       }
       const errText = [
         `${execution.error.name}: ${execution.error.value}`.trim(),
@@ -160,43 +246,18 @@ export async function executeSandboxPython(
       }
     }
 
-    const { cleanStdout, parsedPayload } = parseSandboxStdout(rawStdout);
-
-    if (!parsedPayload) {
-      return sandboxExecuteResponseSchema.parse({
-        passedAll: false,
-        passedCount: 0,
-        totalCount: 0,
-        runtimeMs,
-        timedOut: false,
-        stdout: cleanStdout,
-        stderr,
-        testResults: [],
-      });
-    }
-
-    return sandboxExecuteResponseSchema.parse({
-      passedAll: parsedPayload.passedAll,
-      passedCount: parsedPayload.passedCount,
-      totalCount: parsedPayload.totalCount,
-      runtimeMs,
-      timedOut: false,
-      stdout: cleanStdout,
-      stderr,
-      testResults: parsedPayload.testResults,
-    });
+    return buildSandboxResponse(rawStdout, stderr, runtimeMs);
   } catch (error) {
+    const runtimeMs = Math.max(0, Date.now() - startedAt);
     if (isTimeoutError(error)) {
-      return sandboxExecuteResponseSchema.parse({
-        passedAll: false,
-        passedCount: 0,
-        totalCount: 0,
-        runtimeMs: Math.max(0, Date.now() - startedAt),
-        timedOut: true,
-        stdout: "",
-        stderr: `Execution timed out after ${timeoutMs}ms.`,
-        testResults: [],
-      });
+      return buildTimeoutResponse(runtimeMs, timeoutMs);
+    }
+    if (isCommandExitError(error)) {
+      const stderr =
+        error.stderr?.trim() ||
+        error.message?.trim() ||
+        `Command exited with code ${error.exitCode}.`;
+      return buildSandboxResponse(error.stdout ?? "", stderr, runtimeMs);
     }
     throw error;
   } finally {
@@ -207,4 +268,12 @@ export async function executeSandboxPython(
       await sandbox.kill().catch(() => undefined);
     }
   }
+}
+
+/** Executes a self-contained Python test-runner script in an E2B sandbox with a 5000ms timeout. */
+export async function executeSandboxPython(
+  script: string,
+  opts?: { timeoutMs?: number },
+): Promise<SandboxExecuteResponse> {
+  return executeSandboxCode(script, "python", opts);
 }

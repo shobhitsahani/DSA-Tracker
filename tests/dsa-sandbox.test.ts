@@ -4,11 +4,14 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCreate, mockRunCode, mockKill } = vi.hoisted(() => ({
-  mockCreate: vi.fn(),
-  mockRunCode: vi.fn(),
-  mockKill: vi.fn(),
-}));
+const { mockCreate, mockRunCode, mockFilesWrite, mockCommandsRun, mockKill } =
+  vi.hoisted(() => ({
+    mockCreate: vi.fn(),
+    mockRunCode: vi.fn(),
+    mockFilesWrite: vi.fn(),
+    mockCommandsRun: vi.fn(),
+    mockKill: vi.fn(),
+  }));
 
 vi.mock("server-only", () => ({}));
 
@@ -20,7 +23,11 @@ vi.mock("@e2b/code-interpreter", () => ({
 
 import { handleRoute, jsonError, jsonOk, readBody } from "@/lib/api";
 import { evaluateMockInterviewSession } from "@/lib/dsa/mock-interview";
-import { executeSandboxPython, SandboxConfigError } from "@/lib/dsa/sandbox";
+import {
+  executeSandboxCode,
+  executeSandboxPython,
+  SandboxConfigError,
+} from "@/lib/dsa/sandbox";
 import { completeDSAMockInterview, createDSAMockInterview } from "@/lib/dsa/server";
 import { sandboxExecuteRequestSchema } from "@/types/dsa";
 
@@ -32,8 +39,11 @@ describe("E2B Sandbox Executor, Scoring & Server Derivation", () => {
     vi.clearAllMocks();
     process.env.E2B_API_KEY = "test-e2b-key";
     mockKill.mockResolvedValue(true);
+    mockFilesWrite.mockResolvedValue({ name: "main", path: "/tmp/dsa/main" });
     mockCreate.mockResolvedValue({
       runCode: mockRunCode,
+      files: { write: mockFilesWrite },
+      commands: { run: mockCommandsRun },
       kill: mockKill,
     });
   });
@@ -319,6 +329,170 @@ describe("E2B Sandbox Executor, Scoring & Server Derivation", () => {
       expect(completed.session.results[0]?.solved).toBe(false);
       expect(completed.session.results[1]?.solved).toBe(false);
       expect(completed.session.results[2]?.solved).toBe(true);
+      expect(completed.session.results[0]?.language).toBe("python");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("executes javascript and typescript via sandbox.runCode with language option", async () => {
+    const payload = {
+      passedAll: true,
+      passedCount: 1,
+      totalCount: 1,
+      testResults: [
+        { name: "test_1", passed: true, expected: "3", actual: "3", error: null },
+      ],
+    };
+    mockRunCode.mockResolvedValue({
+      logs: {
+        stdout: [`__SANDBOX_RESULT__=${JSON.stringify(payload)}\n`],
+        stderr: [],
+      },
+      error: undefined,
+    });
+
+    const jsResult = await executeSandboxCode("console.log(3);", "javascript");
+    expect(jsResult.passedAll).toBe(true);
+    expect(jsResult.passedCount).toBe(1);
+    expect(mockRunCode).toHaveBeenCalledWith("console.log(3);", {
+      language: "javascript",
+      timeoutMs: 5000,
+    });
+
+    const tsResult = await executeSandboxCode(
+      "const x: number = 3; console.log(x);",
+      "typescript",
+    );
+    expect(tsResult.passedAll).toBe(true);
+    expect(mockRunCode).toHaveBeenCalledWith(
+      "const x: number = 3; console.log(x);",
+      {
+        language: "typescript",
+        timeoutMs: 5000,
+      },
+    );
+    expect(mockKill).toHaveBeenCalledTimes(2);
+  });
+
+  it("executes java via files.write and commands.run and kills sandbox", async () => {
+    const payload = {
+      passedAll: true,
+      passedCount: 2,
+      totalCount: 2,
+      testResults: [
+        { name: "test_1", passed: true, expected: "1", actual: "1", error: null },
+        { name: "test_2", passed: true, expected: "2", actual: "2", error: null },
+      ],
+    };
+    mockCommandsRun.mockResolvedValue({
+      exitCode: 0,
+      stdout: `java debug\n__SANDBOX_RESULT__=${JSON.stringify(payload)}\n`,
+      stderr: "",
+    });
+
+    const javaCode = "public class Main { public static void main(String[] a) {} }";
+    const result = await executeSandboxCode(javaCode, "java");
+
+    expect(mockFilesWrite).toHaveBeenCalledWith("/tmp/dsa/Main.java", javaCode);
+    expect(mockCommandsRun).toHaveBeenCalledWith(
+      "javac /tmp/dsa/Main.java && java -cp /tmp/dsa Main",
+      { timeoutMs: 5000 },
+    );
+    expect(mockRunCode).not.toHaveBeenCalled();
+    expect(result.passedAll).toBe(true);
+    expect(result.passedCount).toBe(2);
+    expect(result.stdout).toBe("java debug");
+    expect(mockKill).toHaveBeenCalledTimes(1);
+  });
+
+  it("executes cpp via files.write and commands.run and captures compile errors", async () => {
+    const payload = {
+      passedAll: true,
+      passedCount: 1,
+      totalCount: 1,
+      testResults: [
+        { name: "test_1", passed: true, expected: "42", actual: "42", error: null },
+      ],
+    };
+    mockCommandsRun.mockResolvedValueOnce({
+      exitCode: 0,
+      stdout: `__SANDBOX_RESULT__=${JSON.stringify(payload)}\n`,
+      stderr: "",
+    });
+
+    const cppCode = "#include <iostream>\nint main() { return 0; }";
+    const okResult = await executeSandboxCode(cppCode, "cpp");
+    expect(mockFilesWrite).toHaveBeenCalledWith("/tmp/dsa/main.cpp", cppCode);
+    expect(mockCommandsRun).toHaveBeenCalledWith(
+      "g++ -std=c++17 -O2 /tmp/dsa/main.cpp -o /tmp/dsa/main && /tmp/dsa/main",
+      { timeoutMs: 5000 },
+    );
+    expect(okResult.passedAll).toBe(true);
+
+    mockCommandsRun.mockResolvedValueOnce({
+      exitCode: 1,
+      stdout: "",
+      stderr: "/tmp/dsa/main.cpp:2:1: error: expected ';' before '}' token",
+    });
+
+    const errResult = await executeSandboxCode("int main() { return 0 }", "cpp");
+    expect(errResult.passedAll).toBe(false);
+    expect(errResult.passedCount).toBe(0);
+    expect(errResult.totalCount).toBe(0);
+    expect(errResult.timedOut).toBe(false);
+    expect(errResult.stderr).toContain("error: expected ';'");
+    expect(mockKill).toHaveBeenCalledTimes(2);
+  });
+
+  it("enforces timeout for compiled languages and kills sandbox", async () => {
+    mockCommandsRun.mockImplementation(
+      () =>
+        new Promise(() => {
+          // Never resolves to trigger timeoutMs race.
+        }),
+    );
+
+    const result = await executeSandboxCode("int main() { while(1){} }", "cpp", {
+      timeoutMs: 25,
+    });
+    expect(result.timedOut).toBe(true);
+    expect(result.passedAll).toBe(false);
+    expect(result.stderr).toContain("timed out");
+    expect(mockKill).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves language on MockInterviewResult in completeDSAMockInterview", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dsa-sandbox-lang-"));
+    process.env.DSA_STORE_PATH = join(dir, "dsa-store.json");
+
+    try {
+      const { session } = await createDSAMockInterview({
+        durationMinutes: 30,
+        problemIds: [13],
+      });
+
+      const completed = await completeDSAMockInterview(session.id, {
+        results: [
+          {
+            problemId: 13,
+            solved: true,
+            timeSpentMinutes: 10,
+            usedHint: false,
+            codeQualityScore: null,
+            communicationScore: null,
+            submittedCode: "class Solution {}",
+            language: "cpp",
+            testsPassed: 4,
+            testsTotal: 4,
+            runtimeMs: 120,
+            timedOut: false,
+            sandboxVerified: true,
+          },
+        ],
+      });
+
+      expect(completed.session.results[0]?.language).toBe("cpp");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
