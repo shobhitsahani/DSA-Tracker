@@ -13,14 +13,48 @@ async function open(page: Page, path: string, theme?: "black" | "purple" | "ligh
   }
   await page.goto(path);
   await page.waitForLoadState("networkidle");
+
+  const signInBtn = page.getByTestId("auth-sign-in-button");
+  if (await signInBtn.isVisible().catch(() => false)) {
+    const email = `e2e-sandbox-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+    const response = await page.request.post("/api/auth/request-link", {
+      data: { email, next: path },
+    });
+    expect(response.status()).toBe(200);
+    const body = (await response.json()) as { devMagicLink?: string };
+    expect(body.devMagicLink).toBeTruthy();
+    await page.goto(body.devMagicLink!);
+    await page.waitForLoadState("networkidle");
+  }
 }
 
-async function mockExecuteEndpointIfNeeded(page: Page) {
-  if (HAS_E2B_KEY) return;
+async function mockExecuteEndpointIfNeeded(
+  page: Page,
+  onRequest?: (body: { mode?: "run" | "submit"; language?: string }) => void,
+) {
+  if (HAS_E2B_KEY) {
+    if (onRequest) {
+      page.on("request", (req) => {
+        if (
+          req.url().includes("/api/dsa/mock-interviews/execute") &&
+          req.method() === "POST"
+        ) {
+          onRequest(
+            (req.postDataJSON() ?? {}) as { mode?: "run" | "submit"; language?: string },
+          );
+        }
+      });
+    }
+    return;
+  }
 
   await page.route("**/api/dsa/mock-interviews/execute", async (route) => {
     const request = route.request();
-    const body = (request.postDataJSON() ?? {}) as { mode?: "run" | "submit" };
+    const body = (request.postDataJSON() ?? {}) as {
+      mode?: "run" | "submit";
+      language?: string;
+    };
+    onRequest?.(body);
     const isSubmit = body.mode === "submit";
 
     const testResults = isSubmit
@@ -177,6 +211,102 @@ test.describe("DSA Sandbox Mock Interview E2E", () => {
     await expect(
       page.getByRole("heading", { name: `Past mock sessions (${expectedCount})` }),
     ).toBeVisible();
+  });
+
+  test("Switch languages, preserve code per (problemId, language), submit non-Python code, and persist language badge across reload", async ({
+    page,
+  }) => {
+    const executeRequests: Array<{ mode?: "run" | "submit"; language?: string }> = [];
+    await mockExecuteEndpointIfNeeded(page, (body) => executeRequests.push(body));
+    await open(page, "/dsa/analytics");
+
+    const historyHeading = page.getByRole("heading", { name: /Past mock sessions/i });
+    const initialHistoryText = await historyHeading.textContent();
+    const initialCountMatch = initialHistoryText?.match(/\((\d+)\)/);
+    const initialCount = initialCountMatch ? Number(initialCountMatch[1]) : 0;
+
+    await page.getByRole("button", { name: "30m", exact: true }).click();
+    await page.getByRole("button", { name: /Start 30m mock interview/i }).click();
+    await expect(page.getByText("Live sandbox")).toBeVisible();
+
+    const langTrigger = page.getByRole("combobox", { name: "Sandbox language" });
+
+    // Edit Python starter
+    const pyEditor = page.getByRole("textbox", { name: "Python solution editor" });
+    await expect(pyEditor).toBeVisible();
+    const pyStarter = await pyEditor.inputValue();
+    await pyEditor.fill(`${pyStarter}\n# python preserved`);
+
+    // Switch to JavaScript and edit
+    await langTrigger.click();
+    await page.getByRole("option", { name: "JavaScript" }).click();
+    const jsEditor = page.getByRole("textbox", { name: "JavaScript solution editor" });
+    await expect(jsEditor).toBeVisible();
+    const jsStarter = await jsEditor.inputValue();
+    await jsEditor.fill(`${jsStarter}\n// js preserved`);
+
+    // Verify C++, Java, TypeScript options load their editors
+    for (const langLabel of ["C++", "Java", "TypeScript"] as const) {
+      await langTrigger.click();
+      await page.getByRole("option", { name: langLabel }).click();
+      await expect(
+        page.getByRole("textbox", { name: `${langLabel} solution editor` }),
+      ).toBeVisible();
+    }
+
+    // Switch back to Python and verify code was preserved
+    await langTrigger.click();
+    await page.getByRole("option", { name: "Python" }).click();
+    await expect(pyEditor).toHaveValue(`${pyStarter}\n# python preserved`);
+
+    // Switch back to JavaScript and verify code was preserved
+    await langTrigger.click();
+    await page.getByRole("option", { name: "JavaScript" }).click();
+    await expect(jsEditor).toHaveValue(`${jsStarter}\n// js preserved`);
+
+    // Run samples & submit in JavaScript
+    await page.getByRole("button", { name: /Run Sample Tests/i }).click();
+    await expect(page.getByText(/Sample Run: 2\/2 passed/i)).toBeVisible();
+    if (!HAS_E2B_KEY) {
+      expect(executeRequests.at(-1)).toMatchObject({
+        mode: "run",
+        language: "javascript",
+      });
+    }
+
+    await page.getByRole("button", { name: /Submit & Grade in E2B/i }).click();
+    await expect(page.getByText(/E2B Grade: 4\/4 passed/i)).toBeVisible();
+    if (!HAS_E2B_KEY) {
+      expect(executeRequests.at(-1)).toMatchObject({
+        mode: "submit",
+        language: "javascript",
+      });
+    }
+
+    // Save session and verify JavaScript badge persists across reload
+    await page
+      .locator("#mock-session-notes")
+      .fill("Solved in JavaScript with preserved per-language drafts.");
+    await page.getByRole("button", { name: /Save Session/i }).click();
+
+    const expectedCount = initialCount + 1;
+    await expect(
+      page.getByRole("heading", { name: `Past mock sessions (${expectedCount})` }),
+    ).toBeVisible();
+    const historyCard = page
+      .locator("div")
+      .filter({
+        has: page.getByRole("heading", { name: `Past mock sessions (${expectedCount})` }),
+      })
+      .last();
+    await expect(historyCard.getByText("JavaScript").first()).toBeVisible();
+
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByRole("heading", { name: `Past mock sessions (${expectedCount})` }),
+    ).toBeVisible();
+    await expect(historyCard.getByText("JavaScript").first()).toBeVisible();
   });
 
   for (const theme of ["black", "purple", "light"] as const) {
