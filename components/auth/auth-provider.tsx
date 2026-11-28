@@ -84,12 +84,14 @@ export function AuthProvider({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const [prevInitialUser, setPrevInitialUser] = useState<AuthUser | null>(initialUser);
   const [user, setUser] = useState<AuthUser | null>(initialUser);
   const [modalOpen, setModalOpen] = useState(false);
 
-  useEffect(() => {
+  if (prevInitialUser !== initialUser) {
+    setPrevInitialUser(initialUser);
     setUser(initialUser);
-  }, [initialUser]);
+  }
 
   const openAuthModal = useCallback(() => {
     setModalOpen(true);

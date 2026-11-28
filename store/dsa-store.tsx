@@ -4,7 +4,6 @@ import {
   createContext,
   useContext,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -46,6 +45,7 @@ type DSAState = {
   pending: PendingDSAMutation | null;
   error: string | null;
   undoStack: DSAUndoStack;
+  setAuthGate: (gate: AuthGate) => void;
   clearError: () => void;
   replaceSnapshot: (snapshot: DSASnapshot) => void;
   undoLastChange: () => Promise<void>;
@@ -107,33 +107,40 @@ type AuthGate = {
   openAuthModal: () => void;
 };
 
-const defaultAuthGateRef: { current: AuthGate } = {
-  current: { isAuthenticated: true, openAuthModal: () => {} },
+const defaultAuthGate: AuthGate = {
+  isAuthenticated: true,
+  openAuthModal: () => {},
 };
 
-function assertAuthenticated(authGateRef: { current: AuthGate }) {
-  if (!authGateRef.current.isAuthenticated) {
-    authGateRef.current.openAuthModal();
+function assertAuthenticated(authGate: AuthGate) {
+  if (!authGate.isAuthenticated) {
+    authGate.openAuthModal();
     throw new AuthRequiredError();
   }
 }
 
 export function createDSAStore(
   initialSnapshot: DSASnapshot,
-  authGateRef: { current: AuthGate } = defaultAuthGateRef,
+  initialAuthGate: AuthGate = defaultAuthGate,
 ) {
+  let authGate: AuthGate = initialAuthGate;
+
   return createStore<DSAState>()((set, get) => ({
     snapshot: initialSnapshot,
     pending: null,
     error: null,
     undoStack: createUndoStack(10),
 
+    setAuthGate: (gate) => {
+      authGate = gate;
+    },
+
     clearError: () => set({ error: null }),
 
     replaceSnapshot: (snapshot) => set({ snapshot, pending: null, error: null }),
 
     undoLastChange: async () => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { undoStack, pending } = get();
       if (pending !== null) return;
       const { snapshot: previous, stack } = popUndoSnapshot(undoStack);
@@ -165,7 +172,7 @@ export function createDSAStore(
     },
 
     updateProblemMeta: async (problemId, input) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -207,7 +214,7 @@ export function createDSAStore(
     },
 
     logProblemAttempt: async (problemId, input) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -261,7 +268,7 @@ export function createDSAStore(
     },
 
     logRevision: async (input) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -297,7 +304,7 @@ export function createDSAStore(
     },
 
     visitLesson: async (lessonId, phaseOrder) => {
-      if (!authGateRef.current.isAuthenticated) return;
+      if (!authGate.isAuthenticated) return;
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -324,7 +331,7 @@ export function createDSAStore(
     },
 
     setLessonCompleted: async (lessonId, phaseOrder, completed) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -369,7 +376,7 @@ export function createDSAStore(
     },
 
     toggleLessonSection: async (lessonId, phaseOrder, sectionId) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -416,7 +423,7 @@ export function createDSAStore(
     },
 
     saveLessonNotes: async (lessonId, phaseOrder, notes) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -458,7 +465,7 @@ export function createDSAStore(
     },
 
     saveStudyGoals: async (input) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -489,7 +496,7 @@ export function createDSAStore(
     },
 
     startMockInterview: async (input) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { pending } = get();
       if (pending !== null) {
         throw new Error("Another action is in progress.");
@@ -514,7 +521,7 @@ export function createDSAStore(
     },
 
     completeMockInterview: async (sessionId, input) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { pending, undoStack, snapshot } = get();
       if (pending !== null) {
         throw new Error("Another action is in progress.");
@@ -550,7 +557,7 @@ export function createDSAStore(
     },
 
     importBackup: async (backup) => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -573,7 +580,7 @@ export function createDSAStore(
     },
 
     resetAll: async () => {
-      assertAuthenticated(authGateRef);
+      assertAuthenticated(authGate);
       const { snapshot, pending, undoStack } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -611,19 +618,20 @@ export function DSAStoreProvider({
 }) {
   const auth = useAuth();
   const effectiveAuth = isAuthenticated ?? auth.isAuthenticated;
-  const authGateRef = useRef<AuthGate>({
-    isAuthenticated: effectiveAuth,
-    openAuthModal: auth.openAuthModal,
-  });
 
-  useEffect(() => {
-    authGateRef.current = {
+  const [store] = useState(() =>
+    createDSAStore(initialSnapshot, {
       isAuthenticated: effectiveAuth,
       openAuthModal: auth.openAuthModal,
-    };
-  }, [auth.openAuthModal, effectiveAuth]);
+    }),
+  );
 
-  const [store] = useState(() => createDSAStore(initialSnapshot, authGateRef));
+  useEffect(() => {
+    store.getState().setAuthGate({
+      isAuthenticated: effectiveAuth,
+      openAuthModal: auth.openAuthModal,
+    });
+  }, [auth.openAuthModal, effectiveAuth, store]);
 
   return <DSAStoreContext.Provider value={store}>{children}</DSAStoreContext.Provider>;
 }
