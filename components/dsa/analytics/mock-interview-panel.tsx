@@ -95,9 +95,15 @@ export function MockInterviewPanel() {
 
   const [results, setResults] = useState<Record<number, MockInterviewResult>>({});
   const [codeByProblem, setCodeByProblem] = useState<Record<number, string>>({});
-  const [revealedHintsByProblem, setRevealedHintsByProblem] = useState<Record<number, number>>({});
-  const [executionByProblem, setExecutionByProblem] = useState<Record<number, ExecutionState>>({});
-  const [problemElapsedSeconds, setProblemElapsedSeconds] = useState<Record<number, number>>({});
+  const [revealedHintsByProblem, setRevealedHintsByProblem] = useState<
+    Record<number, number>
+  >({});
+  const [executionByProblem, setExecutionByProblem] = useState<
+    Record<number, ExecutionState>
+  >({});
+  const [problemElapsedSeconds, setProblemElapsedSeconds] = useState<
+    Record<number, number>
+  >({});
 
   const [executingMode, setExecutingMode] = useState<SandboxExecuteMode | null>(null);
   const [sandboxConfigError, setSandboxConfigError] = useState<string | null>(null);
@@ -266,9 +272,7 @@ export function MockInterviewPanel() {
             `All ${data.totalCount} tests passed in E2B (${data.runtimeMs ?? 0}ms).`,
           );
         } else {
-          toast.error(
-            `Passed ${data.passedCount}/${data.totalCount} tests in E2B.`,
-          );
+          toast.error(`Passed ${data.passedCount}/${data.totalCount} tests in E2B.`);
         }
       } else if (data.passedAll && data.totalCount > 0) {
         toast.success(`Sample tests passed (${data.passedCount}/${data.totalCount}).`);
@@ -367,17 +371,19 @@ export function MockInterviewPanel() {
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
-  const currentProblem = activeProblemId !== null ? dsaProblemById.get(activeProblemId) ?? null : null;
+  const currentProblem =
+    activeProblemId !== null ? (dsaProblemById.get(activeProblemId) ?? null) : null;
   const currentPhase = currentProblem
-    ? dsaPhaseById.get(`phase-${currentProblem.phaseOrder}`) ?? null
+    ? (dsaPhaseById.get(`phase-${currentProblem.phaseOrder}`) ?? null)
     : null;
-  const currentResult = activeProblemId !== null ? results[activeProblemId] ?? null : null;
+  const currentResult =
+    activeProblemId !== null ? (results[activeProblemId] ?? null) : null;
   const currentSandboxConfig =
     activeProblemId !== null ? getProblemSandboxConfig(activeProblemId) : null;
   const currentExecution =
-    activeProblemId !== null ? executionByProblem[activeProblemId] ?? null : null;
+    activeProblemId !== null ? (executionByProblem[activeProblemId] ?? null) : null;
   const currentHintsRevealed =
-    activeProblemId !== null ? revealedHintsByProblem[activeProblemId] ?? 0 : 0;
+    activeProblemId !== null ? (revealedHintsByProblem[activeProblemId] ?? 0) : 0;
 
   return (
     <section className="space-y-6">
@@ -401,7 +407,8 @@ export function MockInterviewPanel() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="phase-1">Live sandbox</Badge>
               <span className="font-mono text-micro text-ink-subtle uppercase tabular-nums">
-                {activeSession.durationMinutes}m · {activeSession.problemIds.length} problems
+                {activeSession.durationMinutes}m · {activeSession.problemIds.length}{" "}
+                problems
               </span>
               {liveEvaluation && (
                 <Badge variant={liveEvaluation.passed ? "phase-1" : "outline"}>
@@ -451,7 +458,11 @@ export function MockInterviewPanel() {
           </div>
 
           {/* Multi-problem switcher tabs */}
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Session problems">
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Session problems"
+          >
             {activeSession.problemIds.map((pid, idx) => {
               const prob = dsaProblemById.get(pid);
               const res = results[pid];
@@ -476,7 +487,10 @@ export function MockInterviewPanel() {
                     </span>
                   )}
                   {isVerifiedPass && (
-                    <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
+                    <CheckCircle2Icon
+                      className="size-3.5 text-success"
+                      aria-hidden="true"
+                    />
                   )}
                 </Button>
               );
@@ -484,7 +498,10 @@ export function MockInterviewPanel() {
           </div>
 
           {sandboxConfigError && (
-            <Alert variant="destructive" className="rounded-sm border-danger/40 bg-danger/10">
+            <Alert
+              variant="destructive"
+              className="rounded-sm border-danger/40 bg-danger/10"
+            >
               <AlertTriangleIcon className="size-4" aria-hidden="true" />
               <AlertTitle className="font-mono text-caption uppercase">
                 E2B Sandbox Unconfigured (503)
@@ -498,7 +515,7 @@ export function MockInterviewPanel() {
           {/* Split-pane workspace: stacked on mobile, 5/7 split on lg+ */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Left pane: Problem brief, pattern, complexity, constraints, hints */}
-            <div className="space-y-4 rounded-sm border border-hairline bg-raised p-4 lg:col-span-5">
+            <div className="min-w-0 space-y-4 rounded-sm border border-hairline bg-raised p-4 lg:col-span-5">
               <div className="space-y-2 border-b border-hairline pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -548,12 +565,14 @@ export function MockInterviewPanel() {
                 </div>
               </div>
 
-              <div className="rounded-sm border border-hairline bg-panel p-3 space-y-1.5">
+              <div className="space-y-1.5 rounded-sm border border-hairline bg-panel p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-micro text-ink-subtle uppercase">
                     Sandbox Suite
                   </span>
-                  <Badge variant={currentSandboxConfig.hasFullSuite ? "phase-1" : "outline"}>
+                  <Badge
+                    variant={currentSandboxConfig.hasFullSuite ? "phase-1" : "outline"}
+                  >
                     {currentSandboxConfig.hasFullSuite ? "Full suite" : "Sample suite"}
                   </Badge>
                 </div>
@@ -627,9 +646,12 @@ export function MockInterviewPanel() {
             </div>
 
             {/* Right pane: Python editor, Run/Submit actions, E2B test results */}
-            <div className="space-y-4 lg:col-span-7">
+            <div className="min-w-0 space-y-4 lg:col-span-7">
               <SandboxCodeEditor
-                value={codeByProblem[currentProblem.id] ?? currentSandboxConfig.starterCodePython}
+                value={
+                  codeByProblem[currentProblem.id] ??
+                  currentSandboxConfig.starterCodePython
+                }
                 onChange={(nextCode) =>
                   setCodeByProblem((prev) => ({ ...prev, [currentProblem.id]: nextCode }))
                 }
@@ -727,7 +749,7 @@ export function MockInterviewPanel() {
                               )}
                               {test.name}
                             </span>
-                            <span className="font-mono text-micro uppercase text-ink-muted">
+                            <span className="font-mono text-micro text-ink-muted uppercase">
                               {test.passed ? "Pass" : "Fail"}
                             </span>
                           </div>
@@ -735,15 +757,23 @@ export function MockInterviewPanel() {
                           {!test.passed && (
                             <div className="mt-2 grid gap-1.5 font-mono text-micro sm:grid-cols-2">
                               <div className="rounded-xs border border-hairline bg-panel px-2 py-1">
-                                <span className="text-ink-subtle uppercase">Expected: </span>
-                                <span className="text-ink break-all">{test.expected}</span>
+                                <span className="text-ink-subtle uppercase">
+                                  Expected:{" "}
+                                </span>
+                                <span className="break-all text-ink">
+                                  {test.expected}
+                                </span>
                               </div>
                               <div className="rounded-xs border border-hairline bg-panel px-2 py-1">
-                                <span className="text-ink-subtle uppercase">Actual: </span>
-                                <span className="text-danger break-all">{test.actual}</span>
+                                <span className="text-ink-subtle uppercase">
+                                  Actual:{" "}
+                                </span>
+                                <span className="break-all text-danger">
+                                  {test.actual}
+                                </span>
                               </div>
                               {test.error && (
-                                <div className="rounded-xs border border-danger/30 bg-panel px-2 py-1 text-danger sm:col-span-2 break-all">
+                                <div className="rounded-xs border border-danger/30 bg-panel px-2 py-1 break-all text-danger sm:col-span-2">
                                   {test.error}
                                 </div>
                               )}
@@ -760,7 +790,7 @@ export function MockInterviewPanel() {
                         <TerminalIcon className="size-3" aria-hidden="true" />
                         Stderr / Traceback
                       </span>
-                      <pre className="max-h-48 overflow-auto rounded-xs border border-danger/30 bg-panel p-2.5 font-mono text-micro text-danger whitespace-pre-wrap">
+                      <pre className="max-h-48 overflow-auto rounded-xs border border-danger/30 bg-panel p-2.5 font-mono text-micro whitespace-pre-wrap text-danger">
                         {currentExecution.response.stderr}
                       </pre>
                     </div>
@@ -772,7 +802,7 @@ export function MockInterviewPanel() {
                         <TerminalIcon className="size-3" aria-hidden="true" />
                         Stdout
                       </span>
-                      <pre className="max-h-36 overflow-auto rounded-xs border border-hairline bg-panel p-2.5 font-mono text-micro text-ink whitespace-pre-wrap">
+                      <pre className="max-h-36 overflow-auto rounded-xs border border-hairline bg-panel p-2.5 font-mono text-micro whitespace-pre-wrap text-ink">
                         {currentExecution.response.stdout}
                       </pre>
                     </div>
@@ -783,7 +813,7 @@ export function MockInterviewPanel() {
           </div>
 
           {/* Reflection notes + Save session */}
-          <div className="border-t border-hairline pt-4 space-y-3">
+          <div className="space-y-3 border-t border-hairline pt-4">
             <div>
               <label
                 htmlFor="mock-session-notes"
@@ -872,7 +902,10 @@ export function MockInterviewPanel() {
                     if (val) setPhaseOrder(Number(val));
                   }}
                 >
-                  <SelectTrigger aria-label="Mock interview phase" className="mt-1.5 w-full">
+                  <SelectTrigger
+                    aria-label="Mock interview phase"
+                    className="mt-1.5 w-full"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -968,7 +1001,7 @@ export function MockInterviewPanel() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-sm border border-hairline bg-panel p-5">
+        <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
           <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
             Mock score trend
           </h3>
@@ -1004,7 +1037,7 @@ export function MockInterviewPanel() {
           </div>
         </div>
 
-        <div className="rounded-sm border border-hairline bg-panel p-5">
+        <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
           <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
             Past mock sessions ({completedHistory.length})
           </h3>
