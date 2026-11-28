@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { UnauthorizedError } from "@/lib/auth/session";
 import { RoadmapError } from "@/lib/errors";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -15,6 +16,13 @@ export function jsonOk<T>(data: T, init?: ResponseInit) {
 }
 
 export function jsonError(error: unknown) {
+  if (error instanceof UnauthorizedError) {
+    return Response.json(
+      { error: "Unauthorized" },
+      { status: 401, headers: NO_STORE },
+    );
+  }
+
   if (error instanceof RoadmapError) {
     return Response.json(
       {

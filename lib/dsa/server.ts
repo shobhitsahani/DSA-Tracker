@@ -17,9 +17,9 @@ import {
 import { createDSABackupFile } from "@/lib/dsa/backup";
 import {
   createEmptyDSASnapshot,
-  readLocalDSASnapshot,
-  updateLocalDSASnapshot,
-  writeLocalDSASnapshot,
+  readLocalDSASnapshotForUser,
+  updateLocalDSASnapshotForUser,
+  writeLocalDSASnapshotForUser,
 } from "@/lib/dsa/local-store";
 import {
   evaluateMockInterviewSession,
@@ -34,7 +34,7 @@ import {
 } from "@/lib/dsa/progress";
 import { applyRevisionAttempt } from "@/lib/dsa/revision";
 import { RoadmapError } from "@/lib/errors";
-import { getOwnerId } from "@/lib/owner";
+import { getSession, requireOwnerId } from "@/lib/auth/session";
 import {
   studyGoalSettingsSchema,
   type DSABackupFile,
@@ -66,8 +66,7 @@ async function withDSADualMode<T>(
   }
 }
 
-async function getDSASnapshotFromDb(): Promise<DSASnapshot> {
-  const ownerId = getOwnerId();
+async function getDSASnapshotFromDb(ownerId: string): Promise<DSASnapshot> {
   const [
     problemRows,
     attemptRows,
@@ -201,8 +200,10 @@ async function getDSASnapshotFromDb(): Promise<DSASnapshot> {
   };
 }
 
-async function replaceDSASnapshotInDb(snapshot: DSASnapshot): Promise<DSASnapshot> {
-  const ownerId = getOwnerId();
+async function replaceDSASnapshotInDb(
+  snapshot: DSASnapshot,
+  ownerId: string,
+): Promise<DSASnapshot> {
   await db.transaction(async (tx) => {
     await Promise.all([
       tx
@@ -329,7 +330,7 @@ async function replaceDSASnapshotInDb(snapshot: DSASnapshot): Promise<DSASnapsho
     }
   });
 
-  return getDSASnapshotFromDb();
+  return getDSASnapshotFromDb(ownerId);
 }
 
 function assertValidProblemId(problemId: number) {
@@ -428,32 +429,45 @@ export function applyProblemAttemptToSnapshot(
 }
 
 export async function getDSASnapshot(): Promise<DSASnapshot> {
-  return withDSADualMode(getDSASnapshotFromDb, () => readLocalDSASnapshot());
+  const session = await getSession();
+  if (!session) {
+    return createEmptyDSASnapshot();
+  }
+  const ownerId = session.userId;
+  return withDSADualMode(
+    () => getDSASnapshotFromDb(ownerId),
+    () => readLocalDSASnapshotForUser(ownerId),
+  );
 }
 
 async function mutateDSA(
   updater: (current: DSASnapshot) => DSASnapshot,
+  ownerId?: string,
 ): Promise<DSASnapshot> {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDSADualMode(
     async () => {
-      const current = await getDSASnapshotFromDb();
+      const current = await getDSASnapshotFromDb(resolvedOwnerId);
       const next = updater(current);
-      return replaceDSASnapshotInDb(next);
+      return replaceDSASnapshotInDb(next, resolvedOwnerId);
     },
-    () => updateLocalDSASnapshot(updater),
+    () => updateLocalDSASnapshotForUser(resolvedOwnerId, updater),
   );
 }
 
-export async function logDSAProblemAttempt(input: {
-  problemId: number;
-  passedAllTests: boolean;
-  usedHint: boolean;
-  durationMinutes: number;
-  language?: string;
-  complexityNotes?: string;
-  notes?: string;
-}): Promise<DSASnapshot> {
-  return mutateDSA((current) => applyProblemAttemptToSnapshot(current, input));
+export async function logDSAProblemAttempt(
+  input: {
+    problemId: number;
+    passedAllTests: boolean;
+    usedHint: boolean;
+    durationMinutes: number;
+    language?: string;
+    complexityNotes?: string;
+    notes?: string;
+  },
+  ownerId?: string,
+): Promise<DSASnapshot> {
+  return mutateDSA((current) => applyProblemAttemptToSnapshot(current, input), ownerId);
 }
 
 export async function updateDSAProblemMeta(
@@ -464,6 +478,7 @@ export async function updateDSAProblemMeta(
     bookmarked?: boolean;
     status?: ProblemStatus;
   },
+  ownerId?: string,
 ): Promise<DSASnapshot> {
   assertValidProblemId(problemId);
   return mutateDSA((current) => {
@@ -496,26 +511,31 @@ export async function updateDSAProblemMeta(
       dailyActivity,
       updatedAt: nowIso,
     };
-  });
+  }, ownerId);
 }
 
-export async function logDSARevisionAttempt(input: {
-  problemId: number;
-  outcome: RevisionOutcome;
-  durationMinutes: number;
-  confidenceScore: number;
-  notes?: string;
-}): Promise<DSASnapshot> {
+export async function logDSARevisionAttempt(
+  input: {
+    problemId: number;
+    outcome: RevisionOutcome;
+    durationMinutes: number;
+    confidenceScore: number;
+    notes?: string;
+  },
+  ownerId?: string,
+): Promise<DSASnapshot> {
   assertValidProblemId(input.problemId);
-  return mutateDSA((current) =>
-    applyRevisionAttempt(current, {
-      id: randomUUID(),
-      problemId: input.problemId,
-      outcome: input.outcome,
-      durationMinutes: input.durationMinutes,
-      confidenceScore: input.confidenceScore,
-      notes: input.notes,
-    }),
+  return mutateDSA(
+    (current) =>
+      applyRevisionAttempt(current, {
+        id: randomUUID(),
+        problemId: input.problemId,
+        outcome: input.outcome,
+        durationMinutes: input.durationMinutes,
+        confidenceScore: input.confidenceScore,
+        notes: input.notes,
+      }),
+    ownerId,
   );
 }
 
@@ -528,6 +548,7 @@ export async function updateDSALessonProgress(
     completed?: boolean;
     notes?: string;
   },
+  ownerId?: string,
 ): Promise<DSASnapshot> {
   assertValidLessonId(lessonId);
   return mutateDSA((current) => {
@@ -587,27 +608,34 @@ export async function updateDSALessonProgress(
       dailyActivity,
       updatedAt: nowIso,
     };
-  });
+  }, ownerId);
 }
 
 export async function updateDSAStudyGoals(
   input: Partial<StudyGoalSettings>,
+  ownerId?: string,
 ): Promise<DSASnapshot> {
-  return mutateDSA((current) => ({
-    ...current,
-    settings: studyGoalSettingsSchema.parse({
-      ...current.settings,
-      ...input,
+  return mutateDSA(
+    (current) => ({
+      ...current,
+      settings: studyGoalSettingsSchema.parse({
+        ...current.settings,
+        ...input,
+      }),
+      updatedAt: new Date().toISOString(),
     }),
-    updatedAt: new Date().toISOString(),
-  }));
+    ownerId,
+  );
 }
 
-export async function createDSAMockInterview(input: {
-  durationMinutes: number;
-  problemIds: number[];
-  notes?: string;
-}): Promise<{ session: MockInterviewSession; snapshot: DSASnapshot }> {
+export async function createDSAMockInterview(
+  input: {
+    durationMinutes: number;
+    problemIds: number[];
+    notes?: string;
+  },
+  ownerId?: string,
+): Promise<{ session: MockInterviewSession; snapshot: DSASnapshot }> {
   for (const problemId of input.problemIds) {
     assertValidProblemId(problemId);
   }
@@ -622,11 +650,14 @@ export async function createDSAMockInterview(input: {
     notes: input.notes ?? "",
   };
 
-  const snapshot = await mutateDSA((current) => ({
-    ...current,
-    mockInterviews: [session, ...current.mockInterviews],
-    updatedAt: new Date().toISOString(),
-  }));
+  const snapshot = await mutateDSA(
+    (current) => ({
+      ...current,
+      mockInterviews: [session, ...current.mockInterviews],
+      updatedAt: new Date().toISOString(),
+    }),
+    ownerId,
+  );
 
   return { session, snapshot };
 }
@@ -647,6 +678,7 @@ function buildSandboxMetadata(
 export async function completeDSAMockInterview(
   sessionId: string,
   input: { results: MockInterviewResult[]; notes?: string },
+  ownerId?: string,
 ): Promise<{ session: MockInterviewSession; snapshot: DSASnapshot }> {
   let updatedSession: MockInterviewSession | null = null;
   const normalizedResults = input.results.map((r) => ({
@@ -678,7 +710,7 @@ export async function completeDSAMockInterview(
       mockInterviews: nextList,
       updatedAt: new Date().toISOString(),
     };
-  });
+  }, ownerId);
 
   if (!updatedSession) {
     throw new RoadmapError("Mock interview session not found.", 404, "NOT_FOUND");
@@ -691,17 +723,22 @@ export async function exportDSABackup(): Promise<DSABackupFile> {
   return createDSABackupFile(snapshot);
 }
 
-export async function importDSABackup(backup: DSABackupFile): Promise<DSASnapshot> {
+export async function importDSABackup(
+  backup: DSABackupFile,
+  ownerId?: string,
+): Promise<DSASnapshot> {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDSADualMode(
-    () => replaceDSASnapshotInDb(backup.data),
-    () => writeLocalDSASnapshot(backup.data),
+    () => replaceDSASnapshotInDb(backup.data, resolvedOwnerId),
+    () => writeLocalDSASnapshotForUser(resolvedOwnerId, backup.data),
   );
 }
 
-export async function resetDSAProgress(): Promise<DSASnapshot> {
+export async function resetDSAProgress(ownerId?: string): Promise<DSASnapshot> {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   const empty = createEmptyDSASnapshot();
   return withDSADualMode(
-    () => replaceDSASnapshotInDb(empty),
-    () => writeLocalDSASnapshot(empty),
+    () => replaceDSASnapshotInDb(empty, resolvedOwnerId),
+    () => writeLocalDSASnapshotForUser(resolvedOwnerId, empty),
   );
 }

@@ -1,12 +1,14 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
 import { z } from "zod";
 
 import { trackContents } from "@/content/tracks";
 import { RoadmapError } from "@/lib/errors";
-import { getOwnerId } from "@/lib/owner";
 import { deriveTopicStatus, roadmapProgress } from "@/lib/progress";
+import {
+  enqueueForStorePath,
+  getUserStorePath,
+  readJsonFileUnsafe,
+  writeJsonFileAtomicUnsafe,
+} from "@/lib/user-local-store";
 import {
   activityKindSchema,
   topicStatusSchema,
@@ -48,70 +50,60 @@ const localRoadmapStoreSchema = z.object({
 });
 
 type LocalOwnerState = z.infer<typeof localOwnerStateSchema>;
-type LocalRoadmapStore = z.infer<typeof localRoadmapStoreSchema>;
 
-function getRoadmapStorePath(): string {
-  return (
-    process.env.ROADMAP_STORE_PATH?.trim() || join(process.cwd(), ".data", "roadmap-store.json")
-  );
+function createEmptyOwnerState(): LocalOwnerState {
+  return {
+    topics: {},
+    subtopics: {},
+    trackSettings: {},
+    activity: [],
+    nextActivityId: 1,
+  };
 }
 
-const queues = new Map<string, Promise<unknown>>();
-
-function enqueue<T>(storePath: string, task: () => Promise<T>): Promise<T> {
-  const prev = queues.get(storePath) ?? Promise.resolve();
-  const next = prev.then(task, task);
-  queues.set(
-    storePath,
-    next.then(
-      () => undefined,
-      () => undefined,
-    ),
-  );
-  return next;
-}
-
-async function readStore(storePath: string): Promise<LocalRoadmapStore> {
-  try {
-    const raw = await readFile(storePath, "utf8");
-    const parsed = localRoadmapStoreSchema.safeParse(JSON.parse(raw));
-    if (parsed.success) return parsed.data;
-    return { owners: {} };
-  } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: string }).code === "ENOENT"
-    ) {
-      return { owners: {} };
-    }
-    throw error;
+function resolveStoreTarget(ownerId: string): { storePath: string; sharded: boolean } {
+  const override = process.env.ROADMAP_STORE_PATH?.trim();
+  if (override) {
+    return { storePath: override, sharded: false };
   }
+  return { storePath: getUserStorePath(ownerId), sharded: true };
 }
 
-async function writeStore(storePath: string, store: LocalRoadmapStore): Promise<void> {
-  await mkdir(dirname(storePath), { recursive: true });
-  const tempPath = `${storePath}.tmp-${process.pid}-${randomUUID()}`;
-  try {
-    await writeFile(tempPath, JSON.stringify(store, null, 2), "utf8");
-    await rename(tempPath, storePath);
-  } catch (error) {
-    await rm(tempPath, { force: true }).catch(() => undefined);
-    throw error;
+async function readOwnerState(
+  storePath: string,
+  sharded: boolean,
+  ownerId: string,
+): Promise<LocalOwnerState> {
+  const raw = await readJsonFileUnsafe<Record<string, unknown>>(storePath);
+  if (sharded) {
+    const parsed = localOwnerStateSchema.safeParse(raw.roadmap);
+    return parsed.success ? parsed.data : createEmptyOwnerState();
   }
+  const parsed = localRoadmapStoreSchema.safeParse(raw);
+  if (parsed.success) {
+    return parsed.data.owners[ownerId] ?? createEmptyOwnerState();
+  }
+  return createEmptyOwnerState();
 }
 
-function getOwnerState(store: LocalRoadmapStore, ownerId: string): LocalOwnerState {
-  return (
-    store.owners[ownerId] ?? {
-      topics: {},
-      subtopics: {},
-      trackSettings: {},
-      activity: [],
-      nextActivityId: 1,
-    }
-  );
+async function writeOwnerState(
+  storePath: string,
+  sharded: boolean,
+  ownerId: string,
+  ownerState: LocalOwnerState,
+): Promise<void> {
+  const existing = await readJsonFileUnsafe<Record<string, unknown>>(storePath);
+  if (sharded) {
+    await writeJsonFileAtomicUnsafe(storePath, {
+      ...existing,
+      roadmap: ownerState,
+    });
+    return;
+  }
+  const parsed = localRoadmapStoreSchema.safeParse(existing);
+  const store = parsed.success ? parsed.data : { owners: {} };
+  store.owners[ownerId] = ownerState;
+  await writeJsonFileAtomicUnsafe(storePath, store);
 }
 
 function buildSnapshotFromLocal(
@@ -277,26 +269,37 @@ function findSubtopicContext(subtopicId: string) {
   return null;
 }
 
-export async function getLocalRoadmapSnapshot(trackSlug = "backend"): Promise<RoadmapSnapshot> {
-  const storePath = getRoadmapStorePath();
-  const ownerId = getOwnerId();
-  return enqueue(storePath, async () => {
-    const store = await readStore(storePath);
-    return buildSnapshotFromLocal(getOwnerState(store, ownerId), trackSlug);
+export function getEmptyLocalRoadmapSnapshot(trackSlug = "backend"): RoadmapSnapshot {
+  return buildSnapshotFromLocal(createEmptyOwnerState(), trackSlug);
+}
+
+export async function getLocalRoadmapSnapshot(
+  trackSlug = "backend",
+  ownerId?: string,
+): Promise<RoadmapSnapshot> {
+  if (!ownerId) {
+    return getEmptyLocalRoadmapSnapshot(trackSlug);
+  }
+  const { storePath, sharded } = resolveStoreTarget(ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const ownerState = await readOwnerState(storePath, sharded, ownerId);
+    return buildSnapshotFromLocal(ownerState, trackSlug);
   });
 }
 
-export async function setLocalSubtopicDone(subtopicId: string, done: boolean) {
+export async function setLocalSubtopicDone(
+  subtopicId: string,
+  done: boolean,
+  ownerId: string,
+) {
   const ctx = findSubtopicContext(subtopicId);
   if (!ctx) {
     throw new RoadmapError("Subtopic not found.", 404, "NOT_FOUND");
   }
-  const storePath = getRoadmapStorePath();
-  const ownerId = getOwnerId();
+  const { storePath, sharded } = resolveStoreTarget(ownerId);
 
-  return enqueue(storePath, async () => {
-    const store = await readStore(storePath);
-    const ownerState = getOwnerState(store, ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const ownerState = await readOwnerState(storePath, sharded, ownerId);
 
     const previousStatus = deriveTopicStatus(
       ctx.topic.subtopics.map((s) => ({ done: ownerState.subtopics[s.id] ?? false })),
@@ -340,8 +343,7 @@ export async function setLocalSubtopicDone(subtopicId: string, done: boolean) {
       });
     }
 
-    store.owners[ownerId] = ownerState;
-    await writeStore(storePath, store);
+    await writeOwnerState(storePath, sharded, ownerId, ownerState);
     return buildSnapshotFromLocal(ownerState, ctx.track.slug);
   });
 }
@@ -349,17 +351,16 @@ export async function setLocalSubtopicDone(subtopicId: string, done: boolean) {
 export async function updateLocalTopicState(
   topicId: string,
   input: { notes?: string; status?: TopicStatus; clearOverride?: boolean },
+  ownerId: string,
 ) {
   const ctx = findTopicContext(topicId);
   if (!ctx) {
     throw new RoadmapError("Topic not found.", 404, "NOT_FOUND");
   }
-  const storePath = getRoadmapStorePath();
-  const ownerId = getOwnerId();
+  const { storePath, sharded } = resolveStoreTarget(ownerId);
 
-  return enqueue(storePath, async () => {
-    const store = await readStore(storePath);
-    const ownerState = getOwnerState(store, ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const ownerState = await readOwnerState(storePath, sharded, ownerId);
     const existing = ownerState.topics[topicId];
     const nextStatus = input.clearOverride
       ? "not_started"
@@ -371,49 +372,47 @@ export async function updateLocalTopicState(
       updatedAt: new Date().toISOString(),
     };
 
-    store.owners[ownerId] = ownerState;
-    await writeStore(storePath, store);
+    await writeOwnerState(storePath, sharded, ownerId, ownerState);
     return buildSnapshotFromLocal(ownerState, ctx.track.slug);
   });
 }
 
-export async function setLocalStartDate(trackSlug: string, startDate: string | null) {
+export async function setLocalStartDate(
+  trackSlug: string,
+  startDate: string | null,
+  ownerId: string,
+) {
   const track = trackContents.find((t) => t.slug === trackSlug);
   if (!track) {
     throw new RoadmapError(`Unknown track "${trackSlug}".`, 404, "TRACK_NOT_FOUND");
   }
-  const storePath = getRoadmapStorePath();
-  const ownerId = getOwnerId();
+  const { storePath, sharded } = resolveStoreTarget(ownerId);
 
-  return enqueue(storePath, async () => {
-    const store = await readStore(storePath);
-    const ownerState = getOwnerState(store, ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const ownerState = await readOwnerState(storePath, sharded, ownerId);
     ownerState.trackSettings[track.id] = {
       startDate,
       updatedAt: new Date().toISOString(),
     };
-    store.owners[ownerId] = ownerState;
-    await writeStore(storePath, store);
+    await writeOwnerState(storePath, sharded, ownerId, ownerState);
     return buildSnapshotFromLocal(ownerState, track.slug);
   });
 }
 
-export async function resetLocalProgress(trackSlug: string) {
+export async function resetLocalProgress(trackSlug: string, ownerId: string) {
   const track = trackContents.find((t) => t.slug === trackSlug);
   if (!track) {
     throw new RoadmapError(`Unknown track "${trackSlug}".`, 404, "TRACK_NOT_FOUND");
   }
-  const storePath = getRoadmapStorePath();
-  const ownerId = getOwnerId();
+  const { storePath, sharded } = resolveStoreTarget(ownerId);
 
   const topicIds = new Set(track.phases.flatMap((p) => p.topics.map((t) => t.id)));
   const subtopicIds = new Set(
     track.phases.flatMap((p) => p.topics.flatMap((t) => t.subtopics.map((s) => s.id))),
   );
 
-  return enqueue(storePath, async () => {
-    const store = await readStore(storePath);
-    const ownerState = getOwnerState(store, ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const ownerState = await readOwnerState(storePath, sharded, ownerId);
 
     for (const id of topicIds) delete ownerState.topics[id];
     for (const id of subtopicIds) delete ownerState.subtopics[id];
@@ -425,13 +424,15 @@ export async function resetLocalProgress(trackSlug: string) {
       updatedAt: new Date().toISOString(),
     };
 
-    store.owners[ownerId] = ownerState;
-    await writeStore(storePath, store);
+    await writeOwnerState(storePath, sharded, ownerId, ownerState);
     return buildSnapshotFromLocal(ownerState, track.slug);
   });
 }
 
-export async function importLocalProgress(file: ProgressFile["data"]) {
+export async function importLocalProgress(
+  file: ProgressFile["data"],
+  ownerId: string,
+) {
   const track = trackContents.find((t) => t.slug === file.trackSlug);
   if (!track) {
     throw new RoadmapError(`Unknown track "${file.trackSlug}".`, 404, "TRACK_NOT_FOUND");
@@ -465,12 +466,10 @@ export async function importLocalProgress(file: ProgressFile["data"]) {
     );
   }
 
-  const storePath = getRoadmapStorePath();
-  const ownerId = getOwnerId();
+  const { storePath, sharded } = resolveStoreTarget(ownerId);
 
-  return enqueue(storePath, async () => {
-    const store = await readStore(storePath);
-    const ownerState = getOwnerState(store, ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const ownerState = await readOwnerState(storePath, sharded, ownerId);
     const nowIso = new Date().toISOString();
 
     for (const sub of file.subtopics) {
@@ -522,8 +521,7 @@ export async function importLocalProgress(file: ProgressFile["data"]) {
       updatedAt: nowIso,
     };
 
-    store.owners[ownerId] = ownerState;
-    await writeStore(storePath, store);
+    await writeOwnerState(storePath, sharded, ownerId, ownerState);
     return buildSnapshotFromLocal(ownerState, track.slug);
   });
 }

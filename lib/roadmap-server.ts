@@ -15,9 +15,10 @@ import {
   userTopicState,
 } from "@/db/schema";
 import { RoadmapError } from "@/lib/errors";
-import { getOwnerId } from "@/lib/owner";
+import { getSession, requireOwnerId } from "@/lib/auth/session";
 import { deriveTopicStatus, roadmapProgress } from "@/lib/progress";
 import {
+  getEmptyLocalRoadmapSnapshot,
   getLocalRoadmapSnapshot,
   importLocalProgress,
   resetLocalProgress,
@@ -72,17 +73,21 @@ function toTrack(row: typeof tracks.$inferSelect): Track {
 export async function getRoadmapSnapshot(
   trackSlug = "backend",
 ): Promise<RoadmapSnapshot> {
+  const session = await getSession();
+  const ownerId = session?.userId ?? null;
   return withDualMode(
-    () => getRoadmapSnapshotFromDb(trackSlug),
-    () => getLocalRoadmapSnapshot(trackSlug),
+    () => getRoadmapSnapshotFromDb(trackSlug, ownerId),
+    () =>
+      ownerId
+        ? getLocalRoadmapSnapshot(trackSlug, ownerId)
+        : Promise.resolve(getEmptyLocalRoadmapSnapshot(trackSlug)),
   );
 }
 
 async function getRoadmapSnapshotFromDb(
   trackSlug = "backend",
+  ownerId: string | null,
 ): Promise<RoadmapSnapshot> {
-  const ownerId = getOwnerId();
-
   const [
     trackRows,
     phaseRows,
@@ -99,14 +104,22 @@ async function getRoadmapSnapshotFromDb(
     db.select().from(topics).orderBy(asc(topics.order)),
     db.select().from(subtopics).orderBy(asc(subtopics.order)),
     db.select().from(resources),
-    db.select().from(userTopicState).where(eq(userTopicState.ownerId, ownerId)),
-    db.select().from(userSubtopicState).where(eq(userSubtopicState.ownerId, ownerId)),
-    db.select().from(trackSettings).where(eq(trackSettings.ownerId, ownerId)),
-    db
-      .select()
-      .from(activity)
-      .where(eq(activity.ownerId, ownerId))
-      .orderBy(desc(activity.createdAt)),
+    ownerId
+      ? db.select().from(userTopicState).where(eq(userTopicState.ownerId, ownerId))
+      : Promise.resolve([]),
+    ownerId
+      ? db.select().from(userSubtopicState).where(eq(userSubtopicState.ownerId, ownerId))
+      : Promise.resolve([]),
+    ownerId
+      ? db.select().from(trackSettings).where(eq(trackSettings.ownerId, ownerId))
+      : Promise.resolve([]),
+    ownerId
+      ? db
+          .select()
+          .from(activity)
+          .where(eq(activity.ownerId, ownerId))
+          .orderBy(desc(activity.createdAt))
+      : Promise.resolve([]),
   ]);
 
   const track = trackRows.find((row) => row.slug === trackSlug);
@@ -270,15 +283,23 @@ async function trackSlugForTopic(topicId: string): Promise<string> {
   return row.slug;
 }
 
-export async function setSubtopicDone(subtopicId: string, done: boolean) {
+export async function setSubtopicDone(
+  subtopicId: string,
+  done: boolean,
+  ownerId?: string,
+) {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDualMode(
-    () => setSubtopicDoneInDb(subtopicId, done),
-    () => setLocalSubtopicDone(subtopicId, done),
+    () => setSubtopicDoneInDb(subtopicId, done, resolvedOwnerId),
+    () => setLocalSubtopicDone(subtopicId, done, resolvedOwnerId),
   );
 }
 
-async function setSubtopicDoneInDb(subtopicId: string, done: boolean) {
-  const ownerId = getOwnerId();
+async function setSubtopicDoneInDb(
+  subtopicId: string,
+  done: boolean,
+  ownerId: string,
+) {
   let trackSlug = "backend";
 
   await db.transaction(async (tx) => {
@@ -391,24 +412,26 @@ async function setSubtopicDoneInDb(subtopicId: string, done: boolean) {
     await tx.insert(activity).values(activityRows);
   });
 
-  return getRoadmapSnapshotFromDb(trackSlug);
+  return getRoadmapSnapshotFromDb(trackSlug, ownerId);
 }
 
 export async function updateTopicState(
   topicId: string,
   input: { notes?: string; status?: TopicStatus; clearOverride?: boolean },
+  ownerId?: string,
 ) {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDualMode(
-    () => updateTopicStateInDb(topicId, input),
-    () => updateLocalTopicState(topicId, input),
+    () => updateTopicStateInDb(topicId, input, resolvedOwnerId),
+    () => updateLocalTopicState(topicId, input, resolvedOwnerId),
   );
 }
 
 async function updateTopicStateInDb(
   topicId: string,
   input: { notes?: string; status?: TopicStatus; clearOverride?: boolean },
+  ownerId: string,
 ) {
-  const ownerId = getOwnerId();
   const now = new Date();
   const nextStatus = input.clearOverride
     ? "not_started"
@@ -434,17 +457,26 @@ async function updateTopicStateInDb(
       },
     });
 
-  return getRoadmapSnapshotFromDb(await trackSlugForTopic(topicId));
+  return getRoadmapSnapshotFromDb(await trackSlugForTopic(topicId), ownerId);
 }
 
-export async function setStartDate(trackSlug: string, startDate: string | null) {
+export async function setStartDate(
+  trackSlug: string,
+  startDate: string | null,
+  ownerId?: string,
+) {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDualMode(
-    () => setStartDateInDb(trackSlug, startDate),
-    () => setLocalStartDate(trackSlug, startDate),
+    () => setStartDateInDb(trackSlug, startDate, resolvedOwnerId),
+    () => setLocalStartDate(trackSlug, startDate, resolvedOwnerId),
   );
 }
 
-async function setStartDateInDb(trackSlug: string, startDate: string | null) {
+async function setStartDateInDb(
+  trackSlug: string,
+  startDate: string | null,
+  ownerId: string,
+) {
   const [track] = await db.select().from(tracks).where(eq(tracks.slug, trackSlug));
   if (!track) {
     throw new RoadmapError(`Unknown track "${trackSlug}".`, 404, "TRACK_NOT_FOUND");
@@ -453,24 +485,24 @@ async function setStartDateInDb(trackSlug: string, startDate: string | null) {
   const now = new Date();
   await db
     .insert(trackSettings)
-    .values({ ownerId: getOwnerId(), trackId: track.id, startDate, updatedAt: now })
+    .values({ ownerId, trackId: track.id, startDate, updatedAt: now })
     .onConflictDoUpdate({
       target: [trackSettings.ownerId, trackSettings.trackId],
       set: { startDate, updatedAt: now },
     });
 
-  return getRoadmapSnapshotFromDb(track.slug);
+  return getRoadmapSnapshotFromDb(track.slug, ownerId);
 }
 
-export async function resetProgress(trackSlug: string) {
+export async function resetProgress(trackSlug: string, ownerId?: string) {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDualMode(
-    () => resetProgressInDb(trackSlug),
-    () => resetLocalProgress(trackSlug),
+    () => resetProgressInDb(trackSlug, resolvedOwnerId),
+    () => resetLocalProgress(trackSlug, resolvedOwnerId),
   );
 }
 
-async function resetProgressInDb(trackSlug: string) {
-  const ownerId = getOwnerId();
+async function resetProgressInDb(trackSlug: string, ownerId: string) {
   const [track] = await db.select().from(tracks).where(eq(tracks.slug, trackSlug));
   if (!track) {
     throw new RoadmapError(`Unknown track "${trackSlug}".`, 404, "TRACK_NOT_FOUND");
@@ -540,18 +572,18 @@ async function resetProgressInDb(trackSlug: string) {
       });
   });
 
-  return getRoadmapSnapshotFromDb(track.slug);
+  return getRoadmapSnapshotFromDb(track.slug, ownerId);
 }
 
-export async function importProgress(file: ProgressFile["data"]) {
+export async function importProgress(file: ProgressFile["data"], ownerId?: string) {
+  const resolvedOwnerId = ownerId ?? (await requireOwnerId());
   return withDualMode(
-    () => importProgressInDb(file),
-    () => importLocalProgress(file),
+    () => importProgressInDb(file, resolvedOwnerId),
+    () => importLocalProgress(file, resolvedOwnerId),
   );
 }
 
-async function importProgressInDb(file: ProgressFile["data"]) {
-  const ownerId = getOwnerId();
+async function importProgressInDb(file: ProgressFile["data"], ownerId: string) {
   const [track] = await db.select().from(tracks).where(eq(tracks.slug, file.trackSlug));
   if (!track) {
     throw new RoadmapError(`Unknown track "${file.trackSlug}".`, 404, "TRACK_NOT_FOUND");
@@ -691,5 +723,5 @@ async function importProgressInDb(file: ProgressFile["data"]) {
       });
   });
 
-  return getRoadmapSnapshotFromDb(track.slug);
+  return getRoadmapSnapshotFromDb(track.slug, ownerId);
 }
