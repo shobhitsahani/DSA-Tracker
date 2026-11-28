@@ -1,13 +1,16 @@
 import { getDSAProblemById } from "@/content/dsa";
 import type { DSAProblem } from "@/content/dsa/schema";
+import type { SandboxLanguage } from "@/types/dsa";
 
 export type ProblemSandboxConfig = {
   problemId: number;
+  language: SandboxLanguage;
   functionName: string;
   isClassBased: boolean;
   hasFullSuite: boolean;
   publicTestsCount: number;
   hiddenTestsCount: number;
+  starterCode: string;
   starterCodePython: string;
 };
 
@@ -1392,16 +1395,310 @@ function buildFallbackSpec(problemId: number): {
   };
 }
 
-export function getProblemSandboxConfig(problemId: number): ProblemSandboxConfig {
+type ParsedParam = {
+  name: string;
+  type: string;
+  isVariadic?: boolean;
+};
+
+type ParsedMethodSig = {
+  name: string;
+  params: ParsedParam[];
+  returnType: string;
+  doc?: string;
+};
+
+type ParsedClassSig = {
+  className: string;
+  methods: ParsedMethodSig[];
+};
+
+function splitTopLevelCommas(input: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of input) {
+    if (ch === "[" || ch === "(") depth++;
+    else if (ch === "]" || ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function parsePythonParams(rawParams: string, skipSelf = false): ParsedParam[] {
+  const tokens = splitTopLevelCommas(rawParams);
+  const params: ParsedParam[] = [];
+  for (const token of tokens) {
+    if (skipSelf && token === "self") continue;
+    if (token.startsWith("*")) {
+      const name = (token.replace(/^\*+/, "").split(":")[0] ?? "").trim() || "args";
+      params.push({ name, type: "Any", isVariadic: true });
+      continue;
+    }
+    const colonIdx = token.indexOf(":");
+    if (colonIdx === -1) {
+      params.push({ name: token.trim(), type: "Any" });
+    } else {
+      params.push({
+        name: token.slice(0, colonIdx).trim(),
+        type: token.slice(colonIdx + 1).trim(),
+      });
+    }
+  }
+  return params;
+}
+
+function parsePythonFunctionStarter(starterCodePython: string): ParsedMethodSig {
+  const defMatch = starterCodePython.match(/def\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*(?:->\s*([^\n:]+))?\s*:/);
+  const docMatch = starterCodePython.match(/\n\s*#\s*(.+)/);
+  if (!defMatch) {
+    return { name: "solve", params: [], returnType: "Any", doc: docMatch?.[1]?.trim() };
+  }
+  return {
+    name: defMatch[1] ?? "solve",
+    params: parsePythonParams(defMatch[2] ?? "", false),
+    returnType: defMatch[3]?.trim() ?? "Any",
+    doc: docMatch?.[1]?.trim(),
+  };
+}
+
+function parsePythonClassStarter(starterCodePython: string): ParsedClassSig {
+  const classMatch = starterCodePython.match(/class\s+([A-Za-z0-9_]+)\s*:/);
+  const className = classMatch?.[1] ?? "Solution";
+  const methods: ParsedMethodSig[] = [];
+  const defRe = /def\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*(?:->\s*([^\n:]+))?\s*:/g;
+  let m: RegExpExecArray | null;
+  while ((m = defRe.exec(starterCodePython)) !== null) {
+    methods.push({
+      name: m[1] ?? "",
+      params: parsePythonParams(m[2] ?? "", true),
+      returnType: m[3]?.trim() ?? "None",
+    });
+  }
+  return { className, methods };
+}
+
+function toTsType(pyType: string): string {
+  switch (pyType) {
+    case "int":
+    case "float":
+      return "number";
+    case "str":
+      return "string";
+    case "bool":
+      return "boolean";
+    case "None":
+      return "void";
+    case "List[int]":
+      return "number[]";
+    case "List[str]":
+      return "string[]";
+    case "List[List[int]]":
+      return "number[][]";
+    case "List[List[str]]":
+      return "string[][]";
+    case "Optional[ListNode]":
+      return "ListNode | null";
+    case "List[Optional[ListNode]]":
+      return "(ListNode | null)[]";
+    case "Optional[TreeNode]":
+    case "TreeNode":
+      return "TreeNode | null";
+    case "Optional[Node]":
+      return "Node | null";
+    default:
+      return "any";
+  }
+}
+
+function toJavaType(pyType: string): string {
+  switch (pyType) {
+    case "int":
+      return "int";
+    case "float":
+      return "double";
+    case "str":
+      return "String";
+    case "bool":
+      return "boolean";
+    case "None":
+      return "void";
+    case "List[int]":
+      return "int[]";
+    case "List[str]":
+      return "String[]";
+    case "List[List[int]]":
+      return "int[][]";
+    case "List[List[str]]":
+      return "String[][]";
+    case "Optional[ListNode]":
+      return "ListNode";
+    case "List[Optional[ListNode]]":
+      return "ListNode[]";
+    case "Optional[TreeNode]":
+    case "TreeNode":
+      return "TreeNode";
+    case "Optional[Node]":
+      return "Node";
+    default:
+      return "Object";
+  }
+}
+
+function toCppType(pyType: string, isParam = false): string {
+  switch (pyType) {
+    case "int":
+      return "int";
+    case "float":
+      return "double";
+    case "str":
+      return "string";
+    case "bool":
+      return "bool";
+    case "None":
+      return "void";
+    case "List[int]":
+      return isParam ? "vector<int>&" : "vector<int>";
+    case "List[str]":
+      return isParam ? "vector<string>&" : "vector<string>";
+    case "List[List[int]]":
+      return isParam ? "vector<vector<int>>&" : "vector<vector<int>>";
+    case "List[List[str]]":
+      return isParam ? "vector<vector<string>>&" : "vector<vector<string>>";
+    case "Optional[ListNode]":
+      return "ListNode*";
+    case "List[Optional[ListNode]]":
+      return isParam ? "vector<ListNode*>&" : "vector<ListNode*>";
+    case "Optional[TreeNode]":
+    case "TreeNode":
+      return "TreeNode*";
+    case "Optional[Node]":
+      return "Node*";
+    default:
+      return "void";
+  }
+}
+
+function generateStarterCode(
+  isClassBased: boolean,
+  starterCodePython: string,
+  language: SandboxLanguage,
+): string {
+  if (language === "python") {
+    return starterCodePython;
+  }
+
+  if (isClassBased) {
+    const cls = parsePythonClassStarter(starterCodePython);
+    if (language === "javascript") {
+      const methods = cls.methods
+        .map((m) => {
+          const name = m.name === "__init__" ? "constructor" : m.name;
+          const args = m.params.map((p) => p.name).join(", ");
+          return `    ${name}(${args}) {\n    }`;
+        })
+        .join("\n\n");
+      return `class ${cls.className} {\n${methods}\n}\n`;
+    }
+    if (language === "typescript") {
+      const methods = cls.methods
+        .map((m) => {
+          const isCtor = m.name === "__init__";
+          const name = isCtor ? "constructor" : m.name;
+          const args = m.params.map((p) => `${p.name}: ${toTsType(p.type)}`).join(", ");
+          const ret = toTsType(m.returnType);
+          const retAnn = isCtor ? "" : `: ${ret}`;
+          const body = isCtor || ret === "void" ? "" : `\n        throw new Error("Not implemented");`;
+          return `    ${name}(${args})${retAnn} {${body}\n    }`;
+        })
+        .join("\n\n");
+      return `class ${cls.className} {\n${methods}\n}\n`;
+    }
+    if (language === "java") {
+      const methods = cls.methods
+        .map((m) => {
+          const isCtor = m.name === "__init__";
+          const args = m.params.map((p) => `${toJavaType(p.type)} ${p.name}`).join(", ");
+          if (isCtor) {
+            return `    public ${cls.className}(${args}) {\n    }`;
+          }
+          const ret = toJavaType(m.returnType);
+          const body = ret === "void" ? "" : `\n        throw new UnsupportedOperationException("Not implemented");`;
+          return `    public ${ret} ${m.name}(${args}) {${body}\n    }`;
+        })
+        .join("\n\n");
+      return `class ${cls.className} {\n${methods}\n}\n`;
+    }
+    // cpp
+    const methods = cls.methods
+      .map((m) => {
+        const isCtor = m.name === "__init__";
+        const args = m.params.map((p) => `${toCppType(p.type, true)} ${p.name}`).join(", ");
+        if (isCtor) {
+          return `    ${cls.className}(${args}) {\n    }`;
+        }
+        const ret = toCppType(m.returnType, false);
+        const body = ret === "void" ? "" : `\n        throw runtime_error("Not implemented");`;
+        return `    ${ret} ${m.name}(${args}) {${body}\n    }`;
+      })
+      .join("\n\n");
+    return `class ${cls.className} {\npublic:\n${methods}\n};\n`;
+  }
+
+  const fn = parsePythonFunctionStarter(starterCodePython);
+  const docComment = fn.doc ? `    // ${fn.doc}\n` : "";
+
+  if (language === "javascript") {
+    const args = fn.params.map((p) => (p.isVariadic ? `...${p.name}` : p.name)).join(", ");
+    return `function ${fn.name}(${args}) {\n${docComment}    // Write your solution here\n}\n`;
+  }
+  if (language === "typescript") {
+    const args = fn.params
+      .map((p) => (p.isVariadic ? `...${p.name}: any[]` : `${p.name}: ${toTsType(p.type)}`))
+      .join(", ");
+    const ret = toTsType(fn.returnType);
+    const body = ret === "void" ? `${docComment}    // Write your solution here\n` : `${docComment}    throw new Error("Not implemented");\n`;
+    return `function ${fn.name}(${args}): ${ret} {\n${body}}\n`;
+  }
+  if (language === "java") {
+    const args = fn.params
+      .map((p) => (p.isVariadic ? `Object... ${p.name}` : `${toJavaType(p.type)} ${p.name}`))
+      .join(", ");
+    const ret = toJavaType(fn.returnType);
+    const body = ret === "void" ? `${docComment}        // Write your solution here\n` : `${docComment}        throw new UnsupportedOperationException("Not implemented");\n`;
+    return `class Solution {\n    public ${ret} ${fn.name}(${args}) {\n${body}    }\n}\n`;
+  }
+  // cpp
+  const args = fn.params
+    .filter((p) => !p.isVariadic)
+    .map((p) => `${toCppType(p.type, true)} ${p.name}`)
+    .join(", ");
+  const ret = toCppType(fn.returnType, false);
+  const body = ret === "void" ? `${docComment}        // Write your solution here\n` : `${docComment}        throw runtime_error("Not implemented");\n`;
+  return `class Solution {\npublic:\n    ${ret} ${fn.name}(${args}) {\n${body}    }\n};\n`;
+}
+
+export function getProblemSandboxConfig(
+  problemId: number,
+  language: SandboxLanguage = "python",
+): ProblemSandboxConfig {
   const curated = CURATED_SPECS[problemId];
   if (curated) {
     return {
       problemId,
+      language,
       functionName: curated.functionName,
       isClassBased: curated.isClassBased,
       hasFullSuite: true,
       publicTestsCount: curated.publicTests.length,
       hiddenTestsCount: curated.hiddenTests.length,
+      starterCode: generateStarterCode(curated.isClassBased, curated.starterCodePython, language),
       starterCodePython: curated.starterCodePython,
     };
   }
@@ -1409,11 +1706,13 @@ export function getProblemSandboxConfig(problemId: number): ProblemSandboxConfig
   const fallback = buildFallbackSpec(problemId);
   return {
     problemId,
+    language,
     functionName: fallback.functionName,
     isClassBased: fallback.isClassBased,
     hasFullSuite: false,
     publicTestsCount: fallback.publicTests.length,
     hiddenTestsCount: fallback.hiddenTests.length,
+    starterCode: generateStarterCode(fallback.isClassBased, fallback.starterCodePython, language),
     starterCodePython: fallback.starterCodePython,
   };
 }
@@ -1584,16 +1883,1713 @@ def _values_equal(actual: Any, expected: Any, compare_kind: str) -> bool:
     return actual == expected
 `;
 
+const JS_PREAMBLE = `class ListNode {
+  constructor(val = 0, next = null) {
+    this.val = val;
+    this.next = next;
+  }
+}
+
+class TreeNode {
+  constructor(val = 0, left = null, right = null) {
+    this.val = val;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+class Node {
+  constructor(val = 0, neighbors = []) {
+    this.val = val;
+    this.neighbors = neighbors;
+  }
+}
+
+function buildLinkedList(values) {
+  if (!values || values.length === 0) return null;
+  const dummy = new ListNode(0);
+  let curr = dummy;
+  for (const v of values) {
+    curr.next = new ListNode(v);
+    curr = curr.next;
+  }
+  return dummy.next;
+}
+
+function linkedListToArray(head) {
+  const result = [];
+  const seen = new Set();
+  let curr = head;
+  while (curr !== null && curr !== undefined && result.length < 10000) {
+    if (seen.has(curr)) break;
+    seen.add(curr);
+    result.push(curr.val);
+    curr = curr.next;
+  }
+  return result;
+}
+
+function buildTree(values) {
+  if (!values || values.length === 0 || values[0] === null || values[0] === undefined) return null;
+  const root = new TreeNode(values[0]);
+  const queue = [root];
+  let idx = 1;
+  while (queue.length > 0 && idx < values.length) {
+    const node = queue.shift();
+    if (idx < values.length && values[idx] !== null && values[idx] !== undefined) {
+      node.left = new TreeNode(values[idx]);
+      queue.push(node.left);
+    }
+    idx++;
+    if (idx < values.length && values[idx] !== null && values[idx] !== undefined) {
+      node.right = new TreeNode(values[idx]);
+      queue.push(node.right);
+    }
+    idx++;
+  }
+  return root;
+}
+
+function treeToArray(root) {
+  if (!root) return [];
+  const result = [];
+  const queue = [root];
+  while (queue.length > 0 && result.length < 10000) {
+    const node = queue.shift();
+    if (!node) {
+      result.push(null);
+    } else {
+      result.push(node.val);
+      queue.push(node.left);
+      queue.push(node.right);
+    }
+  }
+  while (result.length > 0 && result[result.length - 1] === null) {
+    result.pop();
+  }
+  return result;
+}
+
+function buildGraph(adjList) {
+  if (!adjList || adjList.length === 0) return null;
+  const nodes = adjList.map((_, i) => new Node(i + 1));
+  for (let i = 0; i < adjList.length; i++) {
+    nodes[i].neighbors = adjList[i].map((n) => nodes[n - 1]);
+  }
+  return nodes[0];
+}
+
+function graphToAdjList(node) {
+  if (!node) return [];
+  const visited = new Map();
+  const queue = [node];
+  visited.set(node.val, node);
+  while (queue.length > 0) {
+    const curr = queue.shift();
+    for (const nb of curr.neighbors || []) {
+      if (!visited.has(nb.val)) {
+        visited.set(nb.val, nb);
+        queue.push(nb);
+      }
+    }
+  }
+  const maxVal = Math.max(...visited.keys());
+  const out = [];
+  for (let i = 1; i <= maxVal; i++) {
+    out.push((visited.get(i)?.neighbors || []).map((nb) => nb.val));
+  }
+  return out;
+}
+
+function _findTreeNode(root, val) {
+  if (!root) return null;
+  if (root.val === val) return root;
+  return _findTreeNode(root.left, val) || _findTreeNode(root.right, val);
+}
+
+function _formatVal(val) {
+  try {
+    const s = JSON.stringify(val);
+    return s === undefined ? "null" : s;
+  } catch {
+    return String(val);
+  }
+}
+
+function _deepEqual(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== typeof b) return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!_deepEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function _sortKey(v) {
+  return JSON.stringify(v);
+}
+
+function _valuesEqual(actual, expected, compareKind) {
+  if (compareKind === "float") {
+    if (typeof actual !== "number" || typeof expected !== "number" || Number.isNaN(actual)) return false;
+    return Math.abs(actual - expected) <= 1e-5;
+  }
+  if (compareKind === "unordered_list") {
+    if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+    const sa = [...actual].sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    const sb = [...expected].sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    return _deepEqual(sa, sb);
+  }
+  if (compareKind === "unordered_nested") {
+    if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+    const sa = actual.map((r) => (Array.isArray(r) ? [...r].sort((x, y) => x - y) : r)).sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    const sb = expected.map((r) => (Array.isArray(r) ? [...r].sort((x, y) => x - y) : r)).sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    return _deepEqual(sa, sb);
+  }
+  return _deepEqual(actual, expected);
+}
+`;
+
+function buildJsRunnerScript(payload: string): string {
+  return `${JS_PREAMBLE}
+const _CONFIG = JSON.parse(${JSON.stringify(payload)});
+let _compileError = null;
+let _userExports = {};
+
+try {
+  const _factory = new Function(
+    "ListNode",
+    "TreeNode",
+    "Node",
+    "buildLinkedList",
+    "linkedListToArray",
+    "buildTree",
+    "treeToArray",
+    "buildGraph",
+    "graphToAdjList",
+    _CONFIG.userCode +
+      "\\nreturn { target: typeof " +
+      _CONFIG.targetName +
+      ' !== "undefined" ? ' +
+      _CONFIG.targetName +
+      ' : undefined, Solution: typeof Solution !== "undefined" ? Solution : undefined };'
+  );
+  _userExports =
+    _factory(
+      ListNode,
+      TreeNode,
+      Node,
+      buildLinkedList,
+      linkedListToArray,
+      buildTree,
+      treeToArray,
+      buildGraph,
+      graphToAdjList
+    ) || {};
+} catch (_err) {
+  _compileError =
+    (_err && _err.name ? _err.name : "Error") +
+    ": " +
+    (_err && _err.message ? _err.message : String(_err));
+}
+
+const _testResults = [];
+for (const _tc of _CONFIG.tests) {
+  const _name = _tc.name;
+  const _expected = _tc.expected;
+  if (_compileError !== null) {
+    _testResults.push({
+      name: _name,
+      passed: false,
+      expected: _formatVal(_expected),
+      actual: "",
+      error: _compileError,
+    });
+    continue;
+  }
+
+  try {
+    if (_CONFIG.isClassBased) {
+      const _Cls = _userExports.target;
+      if (typeof _Cls !== "function") {
+        throw new ReferenceError("Class '" + _CONFIG.targetName + "' is not defined");
+      }
+      const _ops = _tc.ops;
+      const _opArgs = JSON.parse(JSON.stringify(_tc.args));
+      const _initArgs = _opArgs.length > 0 ? _opArgs[0] : [];
+      if (_CONFIG.initTreeArg0 && _initArgs.length > 0) {
+        _initArgs[0] = buildTree(_initArgs[0]);
+      }
+      const _instance = new _Cls(..._initArgs);
+      const _actualList = [null];
+      for (let _i = 1; _i < _ops.length; _i++) {
+        const _opName = _ops[_i];
+        const _args = _opArgs[_i] || [];
+        if (typeof _instance[_opName] !== "function") {
+          throw new TypeError("Method '" + _opName + "' is not defined on " + _CONFIG.targetName);
+        }
+        const _res = _instance[_opName](..._args);
+        _actualList.push(_res === undefined ? null : _res);
+      }
+      let _passed = Array.isArray(_actualList) && _actualList.length === _expected.length;
+      if (_passed) {
+        const _cmp = _CONFIG.floatCompare ? "float" : "exact";
+        for (let _i = 0; _i < _actualList.length; _i++) {
+          const _a = _actualList[_i];
+          const _e = _expected[_i];
+          if (_e === null) {
+            if (_a !== null) {
+              _passed = false;
+              break;
+            }
+          } else if (!_valuesEqual(_a, _e, typeof _e === "number" && _cmp === "float" ? "float" : "exact")) {
+            _passed = false;
+            break;
+          }
+        }
+      }
+      _testResults.push({
+        name: _name,
+        passed: Boolean(_passed),
+        expected: _formatVal(_expected),
+        actual: _formatVal(_actualList),
+        error: null,
+      });
+    } else {
+      let _fn = _userExports.target;
+      if (typeof _fn !== "function" && typeof _userExports.Solution === "function") {
+        const _sol = new _userExports.Solution();
+        if (typeof _sol[_CONFIG.targetName] === "function") {
+          _fn = _sol[_CONFIG.targetName].bind(_sol);
+        }
+      }
+      if (typeof _fn !== "function") {
+        throw new ReferenceError("Function '" + _CONFIG.targetName + "' is not defined");
+      }
+
+      const _args = JSON.parse(JSON.stringify(_tc.args));
+      const _ik = _CONFIG.inputKind;
+      const _ck = _CONFIG.compareKind;
+      let _actual;
+
+      if (_ik === "tree_arg0") {
+        _args[0] = buildTree(_args[0]);
+        _actual = _fn(..._args);
+      } else if (_ik === "lca_tree") {
+        const _root = buildTree(_args[0]);
+        const _p = _findTreeNode(_root, _args[1]);
+        const _q = _findTreeNode(_root, _args[2]);
+        const _res = _fn(_root, _p, _q);
+        _actual = _res && typeof _res === "object" && "val" in _res ? _res.val : _res;
+      } else if (_ik === "linked_list_array") {
+        _args[0] = _args[0].map((lst) => buildLinkedList(lst));
+        _actual = linkedListToArray(_fn(..._args));
+      } else if (_ik === "graph") {
+        const _orig = buildGraph(_args[0]);
+        const _cloned = _fn(_orig);
+        if (_orig !== null && _cloned === _orig) {
+          throw new Error("Returned original node instead of a deep clone");
+        }
+        _actual = graphToAdjList(_cloned);
+      } else if (_ik === "in_place_arg0") {
+        _fn(..._args);
+        _actual = _args[0];
+      } else {
+        _actual = _fn(..._args);
+      }
+
+      const _passed = _valuesEqual(_actual === undefined ? null : _actual, _expected, _ck);
+      _testResults.push({
+        name: _name,
+        passed: Boolean(_passed),
+        expected: _formatVal(_expected),
+        actual: _formatVal(_actual === undefined ? null : _actual),
+        error: null,
+      });
+    }
+  } catch (_err) {
+    _testResults.push({
+      name: _name,
+      passed: false,
+      expected: _formatVal(_expected),
+      actual: "",
+      error:
+        (_err && _err.name ? _err.name : "Error") +
+        ": " +
+        (_err && _err.message ? _err.message : String(_err)),
+    });
+  }
+}
+
+const _passedCount = _testResults.filter((r) => r.passed).length;
+const _totalCount = _testResults.length;
+const _summary = {
+  passedAll: _totalCount > 0 && _passedCount === _totalCount,
+  passedCount: _passedCount,
+  totalCount: _totalCount,
+  testResults: _testResults,
+};
+console.log("__SANDBOX_RESULT__=" + JSON.stringify(_summary));
+`;
+}
+
+function buildTsRunnerScript(
+  userCode: string,
+  targetName: string,
+  isClassBased: boolean,
+  payload: string,
+): string {
+  const hasSolutionClass = /\bclass\s+Solution\b/.test(userCode);
+  const targetLookup = isClassBased
+    ? `const _TargetCls: any = typeof ${targetName} !== "undefined" ? ${targetName} : undefined;`
+    : hasSolutionClass
+      ? `const _targetFn: any = (() => { const _s = new Solution() as any; return typeof _s["${targetName}"] === "function" ? _s["${targetName}"].bind(_s) : undefined; })();`
+      : `const _targetFn: any = typeof ${targetName} !== "undefined" ? ${targetName} : undefined;`;
+
+  return `class ListNode {
+  val: number;
+  next: ListNode | null;
+  constructor(val: number = 0, next: ListNode | null = null) {
+    this.val = val;
+    this.next = next;
+  }
+}
+
+class TreeNode {
+  val: number;
+  left: TreeNode | null;
+  right: TreeNode | null;
+  constructor(val: number = 0, left: TreeNode | null = null, right: TreeNode | null = null) {
+    this.val = val;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+class Node {
+  val: number;
+  neighbors: Node[];
+  constructor(val: number = 0, neighbors: Node[] = []) {
+    this.val = val;
+    this.neighbors = neighbors;
+  }
+}
+
+function buildLinkedList(values: number[] | null | undefined): ListNode | null {
+  if (!values || values.length === 0) return null;
+  const dummy = new ListNode(0);
+  let curr: ListNode = dummy;
+  for (const v of values) {
+    curr.next = new ListNode(v);
+    curr = curr.next;
+  }
+  return dummy.next;
+}
+
+function linkedListToArray(head: ListNode | null): number[] {
+  const result: number[] = [];
+  const seen = new Set<ListNode>();
+  let curr: ListNode | null = head;
+  while (curr !== null && result.length < 10000) {
+    if (seen.has(curr)) break;
+    seen.add(curr);
+    result.push(curr.val);
+    curr = curr.next;
+  }
+  return result;
+}
+
+function buildTree(values: (number | null)[] | null | undefined): TreeNode | null {
+  if (!values || values.length === 0 || values[0] === null || values[0] === undefined) return null;
+  const root = new TreeNode(values[0]);
+  const queue: TreeNode[] = [root];
+  let idx = 1;
+  while (queue.length > 0 && idx < values.length) {
+    const node = queue.shift()!;
+    if (idx < values.length && values[idx] !== null && values[idx] !== undefined) {
+      node.left = new TreeNode(values[idx]!);
+      queue.push(node.left);
+    }
+    idx++;
+    if (idx < values.length && values[idx] !== null && values[idx] !== undefined) {
+      node.right = new TreeNode(values[idx]!);
+      queue.push(node.right);
+    }
+    idx++;
+  }
+  return root;
+}
+
+function treeToArray(root: TreeNode | null): (number | null)[] {
+  if (!root) return [];
+  const result: (number | null)[] = [];
+  const queue: (TreeNode | null)[] = [root];
+  while (queue.length > 0 && result.length < 10000) {
+    const node = queue.shift() ?? null;
+    if (!node) {
+      result.push(null);
+    } else {
+      result.push(node.val);
+      queue.push(node.left);
+      queue.push(node.right);
+    }
+  }
+  while (result.length > 0 && result[result.length - 1] === null) {
+    result.pop();
+  }
+  return result;
+}
+
+function buildGraph(adjList: number[][] | null | undefined): Node | null {
+  if (!adjList || adjList.length === 0) return null;
+  const nodes = adjList.map((_, i) => new Node(i + 1));
+  for (let i = 0; i < adjList.length; i++) {
+    nodes[i].neighbors = adjList[i].map((n) => nodes[n - 1]);
+  }
+  return nodes[0];
+}
+
+function graphToAdjList(node: Node | null): number[][] {
+  if (!node) return [];
+  const visited = new Map<number, Node>();
+  const queue: Node[] = [node];
+  visited.set(node.val, node);
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    for (const nb of curr.neighbors || []) {
+      if (!visited.has(nb.val)) {
+        visited.set(nb.val, nb);
+        queue.push(nb);
+      }
+    }
+  }
+  const maxVal = Math.max(...visited.keys());
+  const out: number[][] = [];
+  for (let i = 1; i <= maxVal; i++) {
+    out.push((visited.get(i)?.neighbors || []).map((nb) => nb.val));
+  }
+  return out;
+}
+
+function _findTreeNode(root: TreeNode | null, val: number): TreeNode | null {
+  if (!root) return null;
+  if (root.val === val) return root;
+  return _findTreeNode(root.left, val) || _findTreeNode(root.right, val);
+}
+
+function _formatVal(val: unknown): string {
+  try {
+    const s = JSON.stringify(val);
+    return s === undefined ? "null" : s;
+  } catch {
+    return String(val);
+  }
+}
+
+function _deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== typeof b) return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!_deepEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function _sortKey(v: unknown): string {
+  return JSON.stringify(v);
+}
+
+function _valuesEqual(actual: unknown, expected: unknown, compareKind: string): boolean {
+  if (compareKind === "float") {
+    if (typeof actual !== "number" || typeof expected !== "number" || Number.isNaN(actual)) return false;
+    return Math.abs(actual - expected) <= 1e-5;
+  }
+  if (compareKind === "unordered_list") {
+    if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+    const sa = [...actual].sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    const sb = [...expected].sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    return _deepEqual(sa, sb);
+  }
+  if (compareKind === "unordered_nested") {
+    if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+    const sa = actual
+      .map((r) => (Array.isArray(r) ? [...r].sort((x, y) => Number(x) - Number(y)) : r))
+      .sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    const sb = expected
+      .map((r) => (Array.isArray(r) ? [...r].sort((x, y) => Number(x) - Number(y)) : r))
+      .sort((x, y) => _sortKey(x).localeCompare(_sortKey(y)));
+    return _deepEqual(sa, sb);
+  }
+  return _deepEqual(actual, expected);
+}
+
+${userCode}
+
+const _CONFIG: any = JSON.parse(${JSON.stringify(payload)});
+${targetLookup}
+const _testResults: Array<{ name: string; passed: boolean; expected: string; actual: string; error: string | null }> = [];
+
+for (const _tc of _CONFIG.tests) {
+  const _name: string = _tc.name;
+  const _expected: any = _tc.expected;
+  try {
+    if (_CONFIG.isClassBased) {
+      ${
+        isClassBased
+          ? `if (typeof _TargetCls !== "function") {
+        throw new ReferenceError("Class '${targetName}' is not defined");
+      }
+      const _ops: string[] = _tc.ops;
+      const _opArgs: any[] = JSON.parse(JSON.stringify(_tc.args));
+      const _initArgs: any[] = _opArgs.length > 0 ? _opArgs[0] : [];
+      if (_CONFIG.initTreeArg0 && _initArgs.length > 0) {
+        _initArgs[0] = buildTree(_initArgs[0]);
+      }
+      const _instance: any = new _TargetCls(..._initArgs);
+      const _actualList: any[] = [null];
+      for (let _i = 1; _i < _ops.length; _i++) {
+        const _opName = _ops[_i];
+        const _args = _opArgs[_i] || [];
+        if (typeof _instance[_opName] !== "function") {
+          throw new TypeError("Method '" + _opName + "' is not defined on " + _CONFIG.targetName);
+        }
+        const _res = _instance[_opName](..._args);
+        _actualList.push(_res === undefined ? null : _res);
+      }
+      let _passed = Array.isArray(_actualList) && _actualList.length === _expected.length;
+      if (_passed) {
+        const _cmp = _CONFIG.floatCompare ? "float" : "exact";
+        for (let _i = 0; _i < _actualList.length; _i++) {
+          const _a = _actualList[_i];
+          const _e = _expected[_i];
+          if (_e === null) {
+            if (_a !== null) {
+              _passed = false;
+              break;
+            }
+          } else if (!_valuesEqual(_a, _e, typeof _e === "number" && _cmp === "float" ? "float" : "exact")) {
+            _passed = false;
+            break;
+          }
+        }
+      }
+      _testResults.push({
+        name: _name,
+        passed: Boolean(_passed),
+        expected: _formatVal(_expected),
+        actual: _formatVal(_actualList),
+        error: null,
+      });`
+          : ""
+      }
+    } else {
+      ${
+        !isClassBased
+          ? `if (typeof _targetFn !== "function") {
+        throw new ReferenceError("Function '${targetName}' is not defined");
+      }
+      const _args: any[] = JSON.parse(JSON.stringify(_tc.args));
+      const _ik: string = _CONFIG.inputKind;
+      const _ck: string = _CONFIG.compareKind;
+      let _actual: any;
+
+      if (_ik === "tree_arg0") {
+        _args[0] = buildTree(_args[0]);
+        _actual = _targetFn(..._args);
+      } else if (_ik === "lca_tree") {
+        const _root = buildTree(_args[0]);
+        const _p = _findTreeNode(_root, _args[1]);
+        const _q = _findTreeNode(_root, _args[2]);
+        const _res = _targetFn(_root, _p, _q);
+        _actual = _res && typeof _res === "object" && "val" in _res ? _res.val : _res;
+      } else if (_ik === "linked_list_array") {
+        _args[0] = _args[0].map((lst: number[]) => buildLinkedList(lst));
+        _actual = linkedListToArray(_targetFn(..._args));
+      } else if (_ik === "graph") {
+        const _orig = buildGraph(_args[0]);
+        const _cloned = _targetFn(_orig);
+        if (_orig !== null && _cloned === _orig) {
+          throw new Error("Returned original node instead of a deep clone");
+        }
+        _actual = graphToAdjList(_cloned);
+      } else if (_ik === "in_place_arg0") {
+        _targetFn(..._args);
+        _actual = _args[0];
+      } else {
+        _actual = _targetFn(..._args);
+      }
+
+      const _passed = _valuesEqual(_actual === undefined ? null : _actual, _expected, _ck);
+      _testResults.push({
+        name: _name,
+        passed: Boolean(_passed),
+        expected: _formatVal(_expected),
+        actual: _formatVal(_actual === undefined ? null : _actual),
+        error: null,
+      });`
+          : ""
+      }
+    }
+  } catch (_err: any) {
+    _testResults.push({
+      name: _name,
+      passed: false,
+      expected: _formatVal(_expected),
+      actual: "",
+      error:
+        (_err && _err.name ? _err.name : "Error") +
+        ": " +
+        (_err && _err.message ? _err.message : String(_err)),
+    });
+  }
+}
+
+const _passedCount = _testResults.filter((r) => r.passed).length;
+const _totalCount = _testResults.length;
+const _summary = {
+  passedAll: _totalCount > 0 && _passedCount === _totalCount,
+  passedCount: _passedCount,
+  totalCount: _totalCount,
+  testResults: _testResults,
+};
+console.log("__SANDBOX_RESULT__=" + JSON.stringify(_summary));
+`;
+}
+
+function escapeStrLiteral(s: string): string {
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, "\\n")
+    .replace(/\r/g, "\\r")
+    .replace(/\t/g, "\\t");
+}
+
+function javaLiteral(val: unknown, pyType: string): string {
+  switch (pyType) {
+    case "int":
+      return String(Number(val ?? 0));
+    case "float": {
+      const s = String(Number(val ?? 0));
+      return s.includes(".") || s.includes("e") || s.includes("E") ? s : `${s}.0`;
+    }
+    case "bool":
+      return val ? "true" : "false";
+    case "str":
+      return `"${escapeStrLiteral(String(val ?? ""))}"`;
+    case "List[int]": {
+      const arr = Array.isArray(val) ? val : [];
+      return `new int[]{${arr.map((v) => Number(v)).join(", ")}}`;
+    }
+    case "List[str]": {
+      const arr = Array.isArray(val) ? val : [];
+      return `new String[]{${arr.map((v) => `"${escapeStrLiteral(String(v))}"`).join(", ")}}`;
+    }
+    case "List[List[int]]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      return `new int[][]{${arr.map((r) => `new int[]{${(Array.isArray(r) ? r : []).map((v) => Number(v)).join(", ")}}`).join(", ")}}`;
+    }
+    case "List[List[str]]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      return `new String[][]{${arr.map((r) => `new String[]{${(Array.isArray(r) ? r : []).map((v) => `"${escapeStrLiteral(String(v))}"`).join(", ")}}`).join(", ")}}`;
+    }
+    case "Optional[TreeNode]":
+    case "TreeNode": {
+      const arr = Array.isArray(val) ? val : [];
+      const elems = arr.map((v) => (v === null || v === undefined ? "null" : String(Number(v)))).join(", ");
+      return `_buildTree(new Integer[]{${elems}})`;
+    }
+    case "List[Optional[ListNode]]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      const elems = arr.map((r) => `_buildLinkedList(new int[]{${(Array.isArray(r) ? r : []).map((v) => Number(v)).join(", ")}})`).join(", ");
+      return `new ListNode[]{${elems}}`;
+    }
+    case "Optional[Node]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      return `_buildGraph(new int[][]{${arr.map((r) => `new int[]{${(Array.isArray(r) ? r : []).map((v) => Number(v)).join(", ")}}`).join(", ")}})`;
+    }
+    default:
+      return "null";
+  }
+}
+
+function javaExpectedType(
+  returnType: string,
+  inputKind: InputKind,
+): string {
+  if (inputKind === "linked_list_array") return "List[int]";
+  if (inputKind === "graph") return "List[List[int]]";
+  if (inputKind === "lca_tree") return "int";
+  if (inputKind === "in_place_arg0") return "List[List[str]]";
+  return returnType;
+}
+
+function buildJavaRunnerScript(
+  userCode: string,
+  isClassBased: boolean,
+  starterCodePython: string,
+  inputKind: InputKind,
+  compareKind: CompareKind,
+  initTreeArg0: boolean,
+  floatCompare: boolean,
+  tests: Array<FunctionTestCase | ClassTestCase>,
+): string {
+  const userImports: string[] = [];
+  const cleanedUserLines: string[] = [];
+  for (const line of userCode.split(/\r?\n/)) {
+    if (/^\s*import\s+[^;]+;\s*$/.test(line)) {
+      userImports.push(line.trim());
+    } else {
+      cleanedUserLines.push(line.replace(/^\s*public\s+class\s+/, "class "));
+    }
+  }
+  const normalizedUserCode = cleanedUserLines.join("\n");
+  const extraImports = userImports.filter((imp) => !imp.startsWith("import java.util."));
+
+  const testBlocks: string[] = [];
+
+  if (isClassBased) {
+    const cls = parsePythonClassStarter(starterCodePython);
+    const ctor = cls.methods.find((m) => m.name === "__init__");
+    const methodMap = new Map(cls.methods.map((m) => [m.name, m]));
+
+    tests.forEach((rawTc) => {
+      const tc = rawTc as ClassTestCase;
+      const expectedJson = JSON.stringify(tc.expected);
+      const initArgs = tc.args[0] ?? [];
+      const ctorArgsCode = (ctor?.params ?? []).map((p, idx) => {
+        if (idx === 0 && initTreeArg0) {
+          return javaLiteral(initArgs[idx], "Optional[TreeNode]");
+        }
+        return javaLiteral(initArgs[idx], p.type);
+      }).join(", ");
+
+      const opLines: string[] = [];
+      for (let i = 1; i < tc.ops.length; i++) {
+        const opName = tc.ops[i] ?? "";
+        const mSig = methodMap.get(opName);
+        const opArgs = tc.args[i] ?? [];
+        const callArgs = (mSig?.params ?? []).map((p, idx) => javaLiteral(opArgs[idx], p.type)).join(", ");
+        const expVal = tc.expected[i];
+        if (!mSig || mSig.returnType === "None") {
+          opLines.push(`                obj.${opName}(${callArgs});`);
+          opLines.push(`                actualParts.add("null");`);
+          if (expVal !== null) opLines.push(`                passed = false;`);
+        } else {
+          const jRet = toJavaType(mSig.returnType);
+          opLines.push(`                ${jRet} res_${i} = obj.${opName}(${callArgs});`);
+          opLines.push(`                actualParts.add(_toJson(res_${i}));`);
+          if (expVal === null) {
+            opLines.push(`                passed = false;`);
+          } else if (mSig.returnType === "float" || (floatCompare && typeof expVal === "number")) {
+            opLines.push(`                if (Math.abs((double) res_${i} - ${javaLiteral(expVal, "float")}) > 1e-5) passed = false;`);
+          } else if (mSig.returnType === "str") {
+            opLines.push(`                if (!Objects.equals(res_${i}, ${javaLiteral(expVal, "str")})) passed = false;`);
+          } else {
+            opLines.push(`                if (res_${i} != ${javaLiteral(expVal, mSig.returnType)}) passed = false;`);
+          }
+        }
+      }
+
+      testBlocks.push(`        {
+            String name = "${escapeStrLiteral(tc.name)}";
+            String expectedJson = "${escapeStrLiteral(expectedJson)}";
+            try {
+                ${cls.className} obj = new ${cls.className}(${ctorArgsCode});
+                List<String> actualParts = new ArrayList<>();
+                actualParts.add("null");
+                boolean passed = true;
+${opLines.join("\n")}
+                String actualJson = "[" + String.join(",", actualParts) + "]";
+                results.add(_resultJson(name, passed, expectedJson, actualJson, null));
+            } catch (Throwable t) {
+                results.add(_resultJson(name, false, expectedJson, "", t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage())));
+            }
+        }`);
+    });
+  } else {
+    const fn = parsePythonFunctionStarter(starterCodePython);
+    const expPyType = javaExpectedType(fn.returnType, inputKind);
+
+    tests.forEach((rawTc) => {
+      const tc = rawTc as FunctionTestCase;
+      const expectedJson = JSON.stringify(tc.expected);
+      const isVariadic = fn.params.some((p) => p.isVariadic);
+
+      if (isVariadic) {
+        testBlocks.push(`        {
+            String name = "${escapeStrLiteral(tc.name)}";
+            String expectedJson = "${escapeStrLiteral(expectedJson)}";
+            try {
+                Solution sol = new Solution();
+                Object actual = sol.${fn.name}();
+                String actualJson = String.valueOf(actual);
+                boolean passed = ${tc.expected === null ? "actual == null" : "false"};
+                results.add(_resultJson(name, passed, expectedJson, actualJson, null));
+            } catch (Throwable t) {
+                results.add(_resultJson(name, false, expectedJson, "", t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage())));
+            }
+        }`);
+        return;
+      }
+
+      const argDecls: string[] = [];
+      const argNames: string[] = [];
+      fn.params.forEach((p, idx) => {
+        const jType = toJavaType(p.type);
+        const varName = `arg${idx}`;
+        argNames.push(varName);
+        if (inputKind === "lca_tree" && idx === 0) {
+          argDecls.push(`                TreeNode root = ${javaLiteral(tc.args[0], "TreeNode")};`);
+          argDecls[argDecls.length - 1] += `\n                TreeNode arg0 = root;`;
+        } else if (inputKind === "lca_tree" && (idx === 1 || idx === 2)) {
+          argDecls.push(`                TreeNode ${varName} = _findTreeNode(root, ${Number(tc.args[idx])});`);
+        } else {
+          argDecls.push(`                ${jType} ${varName} = ${javaLiteral(tc.args[idx], p.type)};`);
+        }
+      });
+
+      let invokeBlock = "";
+      if (inputKind === "in_place_arg0") {
+        invokeBlock = `                sol.${fn.name}(${argNames.join(", ")});
+                String actualJson = _toJson(arg0);
+                String[][] exp = ${javaLiteral(tc.expected, "List[List[str]]")};
+                boolean passed = _str2DEquals(arg0, exp);`;
+      } else if (inputKind === "lca_tree") {
+        invokeBlock = `                TreeNode res = sol.${fn.name}(${argNames.join(", ")});
+                String actualJson = res == null ? "null" : String.valueOf(res.val);
+                boolean passed = res != null && res.val == ${Number(tc.expected)};`;
+      } else if (inputKind === "linked_list_array") {
+        invokeBlock = `                ListNode res = sol.${fn.name}(${argNames.join(", ")});
+                int[] actual = _linkedListToArray(res);
+                String actualJson = _toJson(actual);
+                int[] exp = ${javaLiteral(tc.expected, "List[int]")};
+                boolean passed = Arrays.equals(actual, exp);`;
+      } else if (inputKind === "graph") {
+        invokeBlock = `                Node cloned = sol.${fn.name}(arg0);
+                if (arg0 != null && cloned == arg0) {
+                    throw new RuntimeException("Returned original node instead of a deep clone");
+                }
+                int[][] actual = _graphToAdjList(cloned);
+                String actualJson = _toJson(actual);
+                int[][] exp = ${javaLiteral(tc.expected, "List[List[int]]")};
+                boolean passed = _int2DEquals(actual, exp);`;
+      } else {
+        const jRet = toJavaType(fn.returnType);
+        const expDecl = `${toJavaType(expPyType)} exp = ${javaLiteral(tc.expected, expPyType)};`;
+        let cmpExpr = "actual == exp";
+        if (expPyType === "float" || compareKind === "float") {
+          cmpExpr = "Math.abs(actual - exp) <= 1e-5";
+        } else if (expPyType === "str") {
+          cmpExpr = "Objects.equals(actual, exp)";
+        } else if (expPyType === "List[int]") {
+          cmpExpr = compareKind === "unordered_list" ? "_unorderedIntArrayEquals(actual, exp)" : "Arrays.equals(actual, exp)";
+        } else if (expPyType === "List[List[int]]") {
+          if (compareKind === "unordered_list") cmpExpr = "_unorderedInt2DEquals(actual, exp)";
+          else if (compareKind === "unordered_nested") cmpExpr = "_unorderedNestedInt2DEquals(actual, exp)";
+          else cmpExpr = "_int2DEquals(actual, exp)";
+        }
+        invokeBlock = `                ${jRet} actual = sol.${fn.name}(${argNames.join(", ")});
+                String actualJson = _toJson(actual);
+                ${expDecl}
+                boolean passed = ${cmpExpr};`;
+      }
+
+      testBlocks.push(`        {
+            String name = "${escapeStrLiteral(tc.name)}";
+            String expectedJson = "${escapeStrLiteral(expectedJson)}";
+            try {
+${argDecls.join("\n")}
+                Solution sol = new Solution();
+${invokeBlock}
+                results.add(_resultJson(name, passed, expectedJson, actualJson, null));
+            } catch (Throwable t) {
+                results.add(_resultJson(name, false, expectedJson, "", t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage())));
+            }
+        }`);
+    });
+  }
+
+  return `import java.util.*;
+${extraImports.join("\n")}
+
+class ListNode {
+    int val;
+    ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+
+class TreeNode {
+    int val;
+    TreeNode left;
+    TreeNode right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+
+class Node {
+    public int val;
+    public List<Node> neighbors;
+    public Node() {
+        val = 0;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val) {
+        val = _val;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val, ArrayList<Node> _neighbors) {
+        val = _val;
+        neighbors = _neighbors;
+    }
+}
+
+${normalizedUserCode}
+
+public class Main {
+    static ListNode _buildLinkedList(int[] values) {
+        if (values == null || values.length == 0) return null;
+        ListNode dummy = new ListNode(0);
+        ListNode curr = dummy;
+        for (int v : values) {
+            curr.next = new ListNode(v);
+            curr = curr.next;
+        }
+        return dummy.next;
+    }
+
+    static int[] _linkedListToArray(ListNode head) {
+        List<Integer> list = new ArrayList<>();
+        Set<ListNode> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        ListNode curr = head;
+        while (curr != null && list.size() < 10000) {
+            if (!seen.add(curr)) break;
+            list.add(curr.val);
+            curr = curr.next;
+        }
+        int[] res = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) res[i] = list.get(i);
+        return res;
+    }
+
+    static TreeNode _buildTree(Integer[] values) {
+        if (values == null || values.length == 0 || values[0] == null) return null;
+        TreeNode root = new TreeNode(values[0]);
+        Queue<TreeNode> q = new LinkedList<>();
+        q.offer(root);
+        int idx = 1;
+        while (!q.isEmpty() && idx < values.length) {
+            TreeNode node = q.poll();
+            if (idx < values.length && values[idx] != null) {
+                node.left = new TreeNode(values[idx]);
+                q.offer(node.left);
+            }
+            idx++;
+            if (idx < values.length && values[idx] != null) {
+                node.right = new TreeNode(values[idx]);
+                q.offer(node.right);
+            }
+            idx++;
+        }
+        return root;
+    }
+
+    static TreeNode _findTreeNode(TreeNode root, int val) {
+        if (root == null) return null;
+        if (root.val == val) return root;
+        TreeNode left = _findTreeNode(root.left, val);
+        return left != null ? left : _findTreeNode(root.right, val);
+    }
+
+    static Node _buildGraph(int[][] adj) {
+        if (adj == null || adj.length == 0) return null;
+        Node[] nodes = new Node[adj.length];
+        for (int i = 0; i < adj.length; i++) nodes[i] = new Node(i + 1);
+        for (int i = 0; i < adj.length; i++) {
+            for (int nb : adj[i]) nodes[i].neighbors.add(nodes[nb - 1]);
+        }
+        return nodes[0];
+    }
+
+    static int[][] _graphToAdjList(Node node) {
+        if (node == null) return new int[0][0];
+        Map<Integer, Node> visited = new HashMap<>();
+        Queue<Node> q = new LinkedList<>();
+        visited.put(node.val, node);
+        q.offer(node);
+        int maxVal = node.val;
+        while (!q.isEmpty()) {
+            Node curr = q.poll();
+            if (curr.neighbors != null) {
+                for (Node nb : curr.neighbors) {
+                    if (!visited.containsKey(nb.val)) {
+                        visited.put(nb.val, nb);
+                        q.offer(nb);
+                        if (nb.val > maxVal) maxVal = nb.val;
+                    }
+                }
+            }
+        }
+        int[][] out = new int[maxVal][];
+        for (int i = 1; i <= maxVal; i++) {
+            Node n = visited.get(i);
+            if (n == null || n.neighbors == null) {
+                out[i - 1] = new int[0];
+            } else {
+                out[i - 1] = new int[n.neighbors.size()];
+                for (int j = 0; j < n.neighbors.size(); j++) {
+                    out[i - 1][j] = n.neighbors.get(j).val;
+                }
+            }
+        }
+        return out;
+    }
+
+    static boolean _int2DEquals(int[][] a, int[][] b) {
+        if (a == null || b == null) return a == b;
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            if (!Arrays.equals(a[i], b[i])) return false;
+        }
+        return true;
+    }
+
+    static boolean _str2DEquals(String[][] a, String[][] b) {
+        if (a == null || b == null) return a == b;
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            if (!Arrays.equals(a[i], b[i])) return false;
+        }
+        return true;
+    }
+
+    static boolean _unorderedIntArrayEquals(int[] a, int[] b) {
+        if (a == null || b == null) return a == b;
+        int[] ca = Arrays.copyOf(a, a.length);
+        int[] cb = Arrays.copyOf(b, b.length);
+        Arrays.sort(ca);
+        Arrays.sort(cb);
+        return Arrays.equals(ca, cb);
+    }
+
+    static boolean _unorderedInt2DEquals(int[][] a, int[][] b) {
+        if (a == null || b == null) return a == b;
+        if (a.length != b.length) return false;
+        String[] sa = new String[a.length];
+        String[] sb = new String[b.length];
+        for (int i = 0; i < a.length; i++) sa[i] = _toJson(a[i]);
+        for (int i = 0; i < b.length; i++) sb[i] = _toJson(b[i]);
+        Arrays.sort(sa);
+        Arrays.sort(sb);
+        return Arrays.equals(sa, sb);
+    }
+
+    static boolean _unorderedNestedInt2DEquals(int[][] a, int[][] b) {
+        if (a == null || b == null) return a == b;
+        if (a.length != b.length) return false;
+        String[] sa = new String[a.length];
+        String[] sb = new String[b.length];
+        for (int i = 0; i < a.length; i++) {
+            int[] row = Arrays.copyOf(a[i], a[i].length);
+            Arrays.sort(row);
+            sa[i] = _toJson(row);
+        }
+        for (int i = 0; i < b.length; i++) {
+            int[] row = Arrays.copyOf(b[i], b[i].length);
+            Arrays.sort(row);
+            sb[i] = _toJson(row);
+        }
+        Arrays.sort(sa);
+        Arrays.sort(sb);
+        return Arrays.equals(sa, sb);
+    }
+
+    static String _escapeJson(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\\\') sb.append("\\\\\\\\");
+            else if (c == '"') sb.append("\\\\\\"");
+            else if (c == '\\n') sb.append("\\\\n");
+            else if (c == '\\r') sb.append("\\\\r");
+            else if (c == '\\t') sb.append("\\\\t");
+            else sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    static String _toJson(int v) { return String.valueOf(v); }
+    static String _toJson(double v) { return String.valueOf(v); }
+    static String _toJson(boolean v) { return v ? "true" : "false"; }
+    static String _toJson(String v) { return v == null ? "null" : "\\"" + _escapeJson(v) + "\\""; }
+    static String _toJson(int[] arr) {
+        if (arr == null) return "null";
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < arr.length; i++) {
+            if (i > 0) sb.append(",");
+            sb.append(arr[i]);
+        }
+        return sb.append("]").toString();
+    }
+    static String _toJson(int[][] arr) {
+        if (arr == null) return "null";
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < arr.length; i++) {
+            if (i > 0) sb.append(",");
+            sb.append(_toJson(arr[i]));
+        }
+        return sb.append("]").toString();
+    }
+    static String _toJson(String[][] arr) {
+        if (arr == null) return "null";
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < arr.length; i++) {
+            if (i > 0) sb.append(",");
+            sb.append("[");
+            for (int j = 0; j < arr[i].length; j++) {
+                if (j > 0) sb.append(",");
+                sb.append(_toJson(arr[i][j]));
+            }
+            sb.append("]");
+        }
+        return sb.append("]").toString();
+    }
+
+    static String _resultJson(String name, boolean passed, String expected, String actual, String error) {
+        return "{\\"name\\":\\"" + _escapeJson(name) + "\\",\\"passed\\":" + passed
+            + ",\\"expected\\":\\"" + _escapeJson(expected) + "\\",\\"actual\\":\\"" + _escapeJson(actual)
+            + "\\",\\"error\\":" + (error == null ? "null" : "\\"" + _escapeJson(error) + "\\"") + "}";
+    }
+
+    public static void main(String[] args) {
+        List<String> results = new ArrayList<>();
+${testBlocks.join("\n")}
+        int passedCount = 0;
+        for (String r : results) {
+            if (r.contains("\\"passed\\":true")) passedCount++;
+        }
+        int totalCount = results.size();
+        boolean passedAll = totalCount > 0 && passedCount == totalCount;
+        System.out.println("__SANDBOX_RESULT__={\\"passedAll\\":" + passedAll
+            + ",\\"passedCount\\":" + passedCount
+            + ",\\"totalCount\\":" + totalCount
+            + ",\\"testResults\\":[" + String.join(",", results) + "]}");
+    }
+}
+`;
+}
+
+function cppLiteral(val: unknown, pyType: string): string {
+  switch (pyType) {
+    case "int":
+      return String(Number(val ?? 0));
+    case "float": {
+      const s = String(Number(val ?? 0));
+      return s.includes(".") || s.includes("e") || s.includes("E") ? s : `${s}.0`;
+    }
+    case "bool":
+      return val ? "true" : "false";
+    case "str":
+      return `string("${escapeStrLiteral(String(val ?? ""))}")`;
+    case "List[int]": {
+      const arr = Array.isArray(val) ? val : [];
+      return `{${arr.map((v) => Number(v)).join(", ")}}`;
+    }
+    case "List[str]": {
+      const arr = Array.isArray(val) ? val : [];
+      return `{${arr.map((v) => `string("${escapeStrLiteral(String(v))}")`).join(", ")}}`;
+    }
+    case "List[List[int]]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      return `{${arr.map((r) => `{${(Array.isArray(r) ? r : []).map((v) => Number(v)).join(", ")}}`).join(", ")}}`;
+    }
+    case "List[List[str]]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      return `{${arr.map((r) => `{${(Array.isArray(r) ? r : []).map((v) => `string("${escapeStrLiteral(String(v))}")`).join(", ")}}`).join(", ")}}`;
+    }
+    case "Optional[TreeNode]":
+    case "TreeNode": {
+      const arr = Array.isArray(val) ? val : [];
+      const elems = arr.map((v) => (v === null || v === undefined ? "nullopt" : String(Number(v)))).join(", ");
+      return `_buildTree(vector<optional<int>>{${elems}})`;
+    }
+    case "List[Optional[ListNode]]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      const elems = arr.map((r) => `_buildLinkedList(vector<int>{${(Array.isArray(r) ? r : []).map((v) => Number(v)).join(", ")}})`).join(", ");
+      return `{${elems}}`;
+    }
+    case "Optional[Node]": {
+      const arr = Array.isArray(val) ? (val as unknown[][]) : [];
+      return `_buildGraph(vector<vector<int>>{${arr.map((r) => `{${(Array.isArray(r) ? r : []).map((v) => Number(v)).join(", ")}}`).join(", ")}})`;
+    }
+    default:
+      return "nullptr";
+  }
+}
+
+function buildCppRunnerScript(
+  userCode: string,
+  isClassBased: boolean,
+  starterCodePython: string,
+  inputKind: InputKind,
+  compareKind: CompareKind,
+  initTreeArg0: boolean,
+  floatCompare: boolean,
+  tests: Array<FunctionTestCase | ClassTestCase>,
+): string {
+  const testBlocks: string[] = [];
+
+  if (isClassBased) {
+    const cls = parsePythonClassStarter(starterCodePython);
+    const ctor = cls.methods.find((m) => m.name === "__init__");
+    const methodMap = new Map(cls.methods.map((m) => [m.name, m]));
+
+    tests.forEach((rawTc) => {
+      const tc = rawTc as ClassTestCase;
+      const expectedJson = JSON.stringify(tc.expected);
+      const initArgs = tc.args[0] ?? [];
+      const ctorDecls: string[] = [];
+      const ctorCallArgs: string[] = [];
+      (ctor?.params ?? []).forEach((p, idx) => {
+        const varName = `initArg${idx}`;
+        ctorCallArgs.push(varName);
+        if (idx === 0 && initTreeArg0) {
+          ctorDecls.push(`        TreeNode* ${varName} = ${cppLiteral(initArgs[idx], "Optional[TreeNode]")};`);
+        } else {
+          ctorDecls.push(`        ${toCppType(p.type, false)} ${varName} = ${cppLiteral(initArgs[idx], p.type)};`);
+        }
+      });
+
+      const opLines: string[] = [];
+      for (let i = 1; i < tc.ops.length; i++) {
+        const opName = tc.ops[i] ?? "";
+        const mSig = methodMap.get(opName);
+        const opArgs = tc.args[i] ?? [];
+        const callArgs = (mSig?.params ?? []).map((p, idx) => cppLiteral(opArgs[idx], p.type)).join(", ");
+        const expVal = tc.expected[i];
+        if (!mSig || mSig.returnType === "None") {
+          opLines.push(`        obj.${opName}(${callArgs});`);
+          opLines.push(`        actualParts.push_back("null");`);
+          if (expVal !== null) opLines.push(`        passed = false;`);
+        } else {
+          opLines.push(`        auto res_${i} = obj.${opName}(${callArgs});`);
+          opLines.push(`        actualParts.push_back(_toJson(res_${i}));`);
+          if (expVal === null) {
+            opLines.push(`        passed = false;`);
+          } else if (mSig.returnType === "float" || (floatCompare && typeof expVal === "number")) {
+            opLines.push(`        if (abs((double) res_${i} - ${cppLiteral(expVal, "float")}) > 1e-5) passed = false;`);
+          } else {
+            opLines.push(`        if (!(res_${i} == ${cppLiteral(expVal, mSig.returnType)})) passed = false;`);
+          }
+        }
+      }
+
+      const ctorInvoke = ctorCallArgs.length > 0 ? `${cls.className} obj(${ctorCallArgs.join(", ")});` : `${cls.className} obj;`;
+
+      testBlocks.push(`    {
+        string name = "${escapeStrLiteral(tc.name)}";
+        string expectedJson = "${escapeStrLiteral(expectedJson)}";
+        try {
+${ctorDecls.join("\n")}
+            ${ctorInvoke}
+            vector<string> actualParts = {"null"};
+            bool passed = true;
+${opLines.join("\n")}
+            string actualJson = "[" + _joinComma(actualParts) + "]";
+            results.push_back(_resultJson(name, passed, expectedJson, actualJson, "", false));
+        } catch (const exception& e) {
+            results.push_back(_resultJson(name, false, expectedJson, "", string("Exception: ") + e.what(), true));
+        } catch (...) {
+            results.push_back(_resultJson(name, false, expectedJson, "", "Unknown runtime error", true));
+        }
+    }`);
+    });
+  } else {
+    const fn = parsePythonFunctionStarter(starterCodePython);
+    const expPyType = javaExpectedType(fn.returnType, inputKind);
+
+    tests.forEach((rawTc) => {
+      const tc = rawTc as FunctionTestCase;
+      const expectedJson = JSON.stringify(tc.expected);
+      const isVariadic = fn.params.some((p) => p.isVariadic);
+
+      if (isVariadic) {
+        testBlocks.push(`    {
+        string name = "${escapeStrLiteral(tc.name)}";
+        string expectedJson = "${escapeStrLiteral(expectedJson)}";
+        try {
+            Solution sol;
+            sol.${fn.name}();
+            results.push_back(_resultJson(name, ${tc.expected === null ? "true" : "false"}, expectedJson, "null", "", false));
+        } catch (const exception& e) {
+            results.push_back(_resultJson(name, false, expectedJson, "", string("Exception: ") + e.what(), true));
+        } catch (...) {
+            results.push_back(_resultJson(name, false, expectedJson, "", "Unknown runtime error", true));
+        }
+    }`);
+        return;
+      }
+
+      const argDecls: string[] = [];
+      const argNames: string[] = [];
+      fn.params.forEach((p, idx) => {
+        const cType = toCppType(p.type, false);
+        const varName = `arg${idx}`;
+        argNames.push(varName);
+        if (inputKind === "lca_tree" && idx === 0) {
+          argDecls.push(`            TreeNode* root = ${cppLiteral(tc.args[0], "TreeNode")};`);
+          argDecls.push(`            TreeNode* arg0 = root;`);
+        } else if (inputKind === "lca_tree" && (idx === 1 || idx === 2)) {
+          argDecls.push(`            TreeNode* ${varName} = _findTreeNode(root, ${Number(tc.args[idx])});`);
+        } else {
+          argDecls.push(`            ${cType} ${varName} = ${cppLiteral(tc.args[idx], p.type)};`);
+        }
+      });
+
+      let invokeBlock = "";
+      if (inputKind === "in_place_arg0") {
+        invokeBlock = `            sol.${fn.name}(${argNames.join(", ")});
+            string actualJson = _toJson(arg0);
+            vector<vector<string>> exp = ${cppLiteral(tc.expected, "List[List[str]]")};
+            bool passed = (arg0 == exp);`;
+      } else if (inputKind === "lca_tree") {
+        invokeBlock = `            TreeNode* res = sol.${fn.name}(${argNames.join(", ")});
+            string actualJson = res == nullptr ? "null" : to_string(res->val);
+            bool passed = (res != nullptr && res->val == ${Number(tc.expected)});`;
+      } else if (inputKind === "linked_list_array") {
+        invokeBlock = `            ListNode* res = sol.${fn.name}(${argNames.join(", ")});
+            vector<int> actual = _linkedListToVec(res);
+            string actualJson = _toJson(actual);
+            vector<int> exp = ${cppLiteral(tc.expected, "List[int]")};
+            bool passed = (actual == exp);`;
+      } else if (inputKind === "graph") {
+        invokeBlock = `            Node* cloned = sol.${fn.name}(arg0);
+            if (arg0 != nullptr && cloned == arg0) {
+                throw runtime_error("Returned original node instead of a deep clone");
+            }
+            vector<vector<int>> actual = _graphToAdjList(cloned);
+            string actualJson = _toJson(actual);
+            vector<vector<int>> exp = ${cppLiteral(tc.expected, "List[List[int]]")};
+            bool passed = (actual == exp);`;
+      } else {
+        const expDecl = `${toCppType(expPyType, false)} exp = ${cppLiteral(tc.expected, expPyType)};`;
+        let cmpExpr = "(actual == exp)";
+        if (expPyType === "float" || compareKind === "float") {
+          cmpExpr = "(abs((double) actual - (double) exp) <= 1e-5)";
+        } else if (expPyType === "List[int]" && compareKind === "unordered_list") {
+          cmpExpr = "_unorderedVecEquals(actual, exp)";
+        } else if (expPyType === "List[List[int]]") {
+          if (compareKind === "unordered_list") cmpExpr = "_unorderedVec2DEquals(actual, exp)";
+          else if (compareKind === "unordered_nested") cmpExpr = "_unorderedNestedVec2DEquals(actual, exp)";
+        }
+        invokeBlock = `            auto actual = sol.${fn.name}(${argNames.join(", ")});
+            string actualJson = _toJson(actual);
+            ${expDecl}
+            bool passed = ${cmpExpr};`;
+      }
+
+      testBlocks.push(`    {
+        string name = "${escapeStrLiteral(tc.name)}";
+        string expectedJson = "${escapeStrLiteral(expectedJson)}";
+        try {
+${argDecls.join("\n")}
+            Solution sol;
+${invokeBlock}
+            results.push_back(_resultJson(name, passed, expectedJson, actualJson, "", false));
+        } catch (const exception& e) {
+            results.push_back(_resultJson(name, false, expectedJson, "", string("Exception: ") + e.what(), true));
+        } catch (...) {
+            results.push_back(_resultJson(name, false, expectedJson, "", "Unknown runtime error", true));
+        }
+    }`);
+    });
+  }
+
+  return `#include <algorithm>
+#include <climits>
+#include <cmath>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <optional>
+#include <queue>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+using namespace std;
+
+struct ListNode {
+    int val;
+    ListNode* next;
+    ListNode() : val(0), next(nullptr) {}
+    ListNode(int x) : val(x), next(nullptr) {}
+    ListNode(int x, ListNode* next) : val(x), next(next) {}
+};
+
+struct TreeNode {
+    int val;
+    TreeNode* left;
+    TreeNode* right;
+    TreeNode() : val(0), left(nullptr), right(nullptr) {}
+    TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+    TreeNode(int x, TreeNode* left, TreeNode* right) : val(x), left(left), right(right) {}
+};
+
+class Node {
+public:
+    int val;
+    vector<Node*> neighbors;
+    Node() : val(0), neighbors(vector<Node*>()) {}
+    Node(int _val) : val(_val), neighbors(vector<Node*>()) {}
+    Node(int _val, vector<Node*> _neighbors) : val(_val), neighbors(_neighbors) {}
+};
+
+${userCode}
+
+static ListNode* _buildLinkedList(const vector<int>& values) {
+    if (values.empty()) return nullptr;
+    ListNode dummy(0);
+    ListNode* curr = &dummy;
+    for (int v : values) {
+        curr->next = new ListNode(v);
+        curr = curr->next;
+    }
+    return dummy.next;
+}
+
+static vector<int> _linkedListToVec(ListNode* head) {
+    vector<int> res;
+    unordered_set<ListNode*> seen;
+    ListNode* curr = head;
+    while (curr != nullptr && res.size() < 10000) {
+        if (seen.count(curr)) break;
+        seen.insert(curr);
+        res.push_back(curr->val);
+        curr = curr->next;
+    }
+    return res;
+}
+
+static TreeNode* _buildTree(const vector<optional<int>>& values) {
+    if (values.empty() || !values[0].has_value()) return nullptr;
+    TreeNode* root = new TreeNode(values[0].value());
+    queue<TreeNode*> q;
+    q.push(root);
+    size_t idx = 1;
+    while (!q.empty() && idx < values.size()) {
+        TreeNode* node = q.front();
+        q.pop();
+        if (idx < values.size() && values[idx].has_value()) {
+            node->left = new TreeNode(values[idx].value());
+            q.push(node->left);
+        }
+        idx++;
+        if (idx < values.size() && values[idx].has_value()) {
+            node->right = new TreeNode(values[idx].value());
+            q.push(node->right);
+        }
+        idx++;
+    }
+    return root;
+}
+
+static TreeNode* _findTreeNode(TreeNode* root, int val) {
+    if (root == nullptr) return nullptr;
+    if (root->val == val) return root;
+    TreeNode* l = _findTreeNode(root->left, val);
+    return l != nullptr ? l : _findTreeNode(root->right, val);
+}
+
+static Node* _buildGraph(const vector<vector<int>>& adj) {
+    if (adj.empty()) return nullptr;
+    vector<Node*> nodes(adj.size());
+    for (size_t i = 0; i < adj.size(); i++) nodes[i] = new Node(static_cast<int>(i + 1));
+    for (size_t i = 0; i < adj.size(); i++) {
+        for (int nb : adj[i]) nodes[i]->neighbors.push_back(nodes[nb - 1]);
+    }
+    return nodes[0];
+}
+
+static vector<vector<int>> _graphToAdjList(Node* node) {
+    if (node == nullptr) return {};
+    unordered_map<int, Node*> visited;
+    queue<Node*> q;
+    visited[node->val] = node;
+    q.push(node);
+    int maxVal = node->val;
+    while (!q.empty()) {
+        Node* curr = q.front();
+        q.pop();
+        for (Node* nb : curr->neighbors) {
+            if (!visited.count(nb->val)) {
+                visited[nb->val] = nb;
+                q.push(nb);
+                if (nb->val > maxVal) maxVal = nb->val;
+            }
+        }
+    }
+    vector<vector<int>> out(maxVal);
+    for (int i = 1; i <= maxVal; i++) {
+        if (visited.count(i)) {
+            for (Node* nb : visited[i]->neighbors) {
+                out[i - 1].push_back(nb->val);
+            }
+        }
+    }
+    return out;
+}
+
+static bool _unorderedVecEquals(vector<int> a, vector<int> b) {
+    sort(a.begin(), a.end());
+    sort(b.begin(), b.end());
+    return a == b;
+}
+
+static bool _unorderedVec2DEquals(vector<vector<int>> a, vector<vector<int>> b) {
+    sort(a.begin(), a.end());
+    sort(b.begin(), b.end());
+    return a == b;
+}
+
+static bool _unorderedNestedVec2DEquals(vector<vector<int>> a, vector<vector<int>> b) {
+    for (auto& r : a) sort(r.begin(), r.end());
+    for (auto& r : b) sort(r.begin(), r.end());
+    sort(a.begin(), a.end());
+    sort(b.begin(), b.end());
+    return a == b;
+}
+
+static string _escapeJson(const string& s) {
+    string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        if (c == '\\\\') out += "\\\\\\\\";
+        else if (c == '"') out += "\\\\\\"";
+        else if (c == '\\n') out += "\\\\n";
+        else if (c == '\\r') out += "\\\\r";
+        else if (c == '\\t') out += "\\\\t";
+        else out += c;
+    }
+    return out;
+}
+
+static string _toJson(int v) { return to_string(v); }
+static string _toJson(double v) {
+    ostringstream oss;
+    oss << v;
+    return oss.str();
+}
+static string _toJson(bool v) { return v ? "true" : "false"; }
+static string _toJson(const string& v) { return "\\"" + _escapeJson(v) + "\\""; }
+static string _toJson(const vector<int>& v) {
+    string s = "[";
+    for (size_t i = 0; i < v.size(); i++) {
+        if (i > 0) s += ",";
+        s += to_string(v[i]);
+    }
+    return s + "]";
+}
+static string _toJson(const vector<string>& v) {
+    string s = "[";
+    for (size_t i = 0; i < v.size(); i++) {
+        if (i > 0) s += ",";
+        s += _toJson(v[i]);
+    }
+    return s + "]";
+}
+static string _toJson(const vector<vector<int>>& v) {
+    string s = "[";
+    for (size_t i = 0; i < v.size(); i++) {
+        if (i > 0) s += ",";
+        s += _toJson(v[i]);
+    }
+    return s + "]";
+}
+static string _toJson(const vector<vector<string>>& v) {
+    string s = "[";
+    for (size_t i = 0; i < v.size(); i++) {
+        if (i > 0) s += ",";
+        s += _toJson(v[i]);
+    }
+    return s + "]";
+}
+
+static string _joinComma(const vector<string>& parts) {
+    string out;
+    for (size_t i = 0; i < parts.size(); i++) {
+        if (i > 0) out += ",";
+        out += parts[i];
+    }
+    return out;
+}
+
+static string _resultJson(
+    const string& name,
+    bool passed,
+    const string& expected,
+    const string& actual,
+    const string& error,
+    bool hasError
+) {
+    return string("{\\"name\\":\\"") + _escapeJson(name)
+        + "\\",\\"passed\\":" + (passed ? "true" : "false")
+        + ",\\"expected\\":\\"" + _escapeJson(expected)
+        + "\\",\\"actual\\":\\"" + _escapeJson(actual)
+        + "\\",\\"error\\":" + (hasError ? string("\\"") + _escapeJson(error) + "\\"" : "null") + "}";
+}
+
+int main() {
+    vector<string> results;
+${testBlocks.join("\n")}
+    int passedCount = 0;
+    for (const auto& r : results) {
+        if (r.find("\\"passed\\":true") != string::npos) passedCount++;
+    }
+    int totalCount = static_cast<int>(results.size());
+    bool passedAll = (totalCount > 0 && passedCount == totalCount);
+    cout << "__SANDBOX_RESULT__={\\"passedAll\\":" << (passedAll ? "true" : "false")
+         << ",\\"passedCount\\":" << passedCount
+         << ",\\"totalCount\\":" << totalCount
+         << ",\\"testResults\\":[" << _joinComma(results) << "]}" << endl;
+    return 0;
+}
+`;
+}
+
 export function buildSandboxRunnerScript(
   problemId: number,
   userCode: string,
   mode: "run" | "submit",
+  language: SandboxLanguage = "python",
 ): string {
   const curated = CURATED_SPECS[problemId];
   const fallback = curated ? null : buildFallbackSpec(problemId);
 
   const isClassBased = curated ? curated.isClassBased : false;
   const targetName = curated ? curated.functionName : fallback!.functionName;
+  const starterCodePython = curated ? curated.starterCodePython : fallback!.starterCodePython;
   const inputKind: InputKind = curated && !curated.isClassBased ? (curated.inputKind ?? "json") : "json";
   const compareKind: CompareKind = curated && !curated.isClassBased ? (curated.compare ?? "exact") : "exact";
   const initTreeArg0 = curated && curated.isClassBased ? Boolean(curated.initTreeArg0) : false;
@@ -1617,6 +3613,37 @@ export function buildSandboxRunnerScript(
     floatCompare,
     tests,
   });
+
+  if (language === "javascript") {
+    return buildJsRunnerScript(payload);
+  }
+  if (language === "typescript") {
+    return buildTsRunnerScript(userCode, targetName, isClassBased, payload);
+  }
+  if (language === "java") {
+    return buildJavaRunnerScript(
+      userCode,
+      isClassBased,
+      starterCodePython,
+      inputKind,
+      compareKind,
+      initTreeArg0,
+      floatCompare,
+      tests,
+    );
+  }
+  if (language === "cpp") {
+    return buildCppRunnerScript(
+      userCode,
+      isClassBased,
+      starterCodePython,
+      inputKind,
+      compareKind,
+      initTreeArg0,
+      floatCompare,
+      tests,
+    );
+  }
 
   return `${PYTHON_PREAMBLE}
 _CONFIG = json.loads(${JSON.stringify(payload)})
