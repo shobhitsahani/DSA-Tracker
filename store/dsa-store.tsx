@@ -10,6 +10,7 @@ import {
   pushUndoSnapshot,
   type DSAUndoStack,
 } from "@/lib/dsa/backup";
+import { normalizeMockInterviewResult } from "@/lib/dsa/mock-interview";
 import { getProblemProgress, recordLessonVisit } from "@/lib/dsa/progress";
 import { applyRevisionAttempt } from "@/lib/dsa/revision";
 import type {
@@ -78,11 +79,7 @@ type DSAState = {
     phaseOrder: number,
     sectionId: string,
   ) => Promise<void>;
-  saveLessonNotes: (
-    lessonId: string,
-    phaseOrder: number,
-    notes: string,
-  ) => Promise<void>;
+  saveLessonNotes: (lessonId: string, phaseOrder: number, notes: string) => Promise<void>;
   saveStudyGoals: (input: Partial<StudyGoalSettings>) => Promise<void>;
   startMockInterview: (input: {
     durationMinutes: number;
@@ -114,7 +111,12 @@ export function createDSAStore(initialSnapshot: DSASnapshot) {
       const { snapshot: previous, stack } = popUndoSnapshot(undoStack);
       if (!previous) return;
       const current = get().snapshot;
-      set({ snapshot: previous, undoStack: stack, pending: { kind: "import" }, error: null });
+      set({
+        snapshot: previous,
+        undoStack: stack,
+        pending: { kind: "import" },
+        error: null,
+      });
       try {
         const backup: DSABackupFile = {
           format: "dsa-tracker-backup",
@@ -282,7 +284,8 @@ export function createDSAStore(initialSnapshot: DSASnapshot) {
         );
         set({ snapshot: next, pending: null });
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to record lesson visit.";
+        const message =
+          err instanceof Error ? err.message : "Failed to record lesson visit.";
         set({ snapshot: previous, pending: null, error: message });
         throw err;
       }
@@ -412,7 +415,8 @@ export function createDSAStore(initialSnapshot: DSASnapshot) {
         );
         set({ snapshot: next, pending: null });
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to save lesson notes.";
+        const message =
+          err instanceof Error ? err.message : "Failed to save lesson notes.";
         set({ snapshot: previous, pending: null, error: message });
         throw err;
       }
@@ -441,7 +445,8 @@ export function createDSAStore(initialSnapshot: DSASnapshot) {
           undoStack: pushUndoSnapshot(undoStack, previous),
         });
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to save study goals.";
+        const message =
+          err instanceof Error ? err.message : "Failed to save study goals.";
         set({ snapshot: previous, pending: null, error: message });
         throw err;
       }
@@ -464,7 +469,8 @@ export function createDSAStore(initialSnapshot: DSASnapshot) {
         set({ snapshot: result.snapshot, pending: null });
         return result.session;
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to start mock interview.";
+        const message =
+          err instanceof Error ? err.message : "Failed to start mock interview.";
         set({ pending: null, error: message });
         throw err;
       }
@@ -478,12 +484,18 @@ export function createDSAStore(initialSnapshot: DSASnapshot) {
       const previous = snapshot;
       set({ pending: { kind: "mock-interview" }, error: null });
       try {
+        const sanitizedResults = input.results.map(normalizeMockInterviewResult);
         const result = await apiRequest<{
           session: MockInterviewSession;
           snapshot: DSASnapshot;
         }>("/api/dsa/mock-interview", {
           method: "POST",
-          body: JSON.stringify({ action: "complete", sessionId, ...input }),
+          body: JSON.stringify({
+            action: "complete",
+            sessionId,
+            ...input,
+            results: sanitizedResults,
+          }),
         });
         set({
           snapshot: result.snapshot,

@@ -5,11 +5,7 @@ import type { MockInterviewResult, MockInterviewSession } from "@/types/dsa";
 export type MockInterviewDuration = 30 | 45 | 60;
 
 export type MockInterviewMode =
-  | "random"
-  | "topic"
-  | "difficulty"
-  | "mixed_easy_medium"
-  | "product_company";
+  "random" | "topic" | "difficulty" | "mixed_easy_medium" | "product_company";
 
 export type MockInterviewSelectionOptions = {
   durationMinutes: MockInterviewDuration;
@@ -63,7 +59,8 @@ export function selectMockInterviewQuestions(
 ): DSAProblem[] {
   const exclude = new Set(options.excludeProblemIds ?? []);
   const available = problems.filter((p) => !exclude.has(p.id) && !p.isPremium);
-  const pool = available.length > 0 ? available : problems.filter((p) => !exclude.has(p.id));
+  const pool =
+    available.length > 0 ? available : problems.filter((p) => !exclude.has(p.id));
   const count = targetQuestionCount(options.durationMinutes);
 
   if (pool.length === 0) return [];
@@ -76,13 +73,19 @@ export function selectMockInterviewQuestions(
         options.phaseOrder !== undefined
           ? pool.filter((p) => p.phaseOrder === options.phaseOrder)
           : pool;
-      candidates = deterministicShuffle(filtered.length > 0 ? filtered : pool, options.seed);
+      candidates = deterministicShuffle(
+        filtered.length > 0 ? filtered : pool,
+        options.seed,
+      );
       return candidates.slice(0, count);
     }
     case "difficulty": {
       const targetDiff = options.difficulty ?? "Medium";
       const filtered = pool.filter((p) => p.difficulty === targetDiff);
-      candidates = deterministicShuffle(filtered.length > 0 ? filtered : pool, options.seed);
+      candidates = deterministicShuffle(
+        filtered.length > 0 ? filtered : pool,
+        options.seed,
+      );
       return candidates.slice(0, count);
     }
     case "mixed_easy_medium": {
@@ -114,7 +117,10 @@ export function selectMockInterviewQuestions(
         options.seed,
       );
       const secondary = deterministicShuffle(pool, options.seed);
-      const combined = [...primary, ...secondary.filter((p) => !primary.some((x) => x.id === p.id))];
+      const combined = [
+        ...primary,
+        ...secondary.filter((p) => !primary.some((x) => x.id === p.id)),
+      ];
       return combined.slice(0, count);
     }
     case "random":
@@ -123,6 +129,22 @@ export function selectMockInterviewQuestions(
       return candidates.slice(0, count);
     }
   }
+}
+
+/** Derives authoritative `solved` from E2B verification and test counts. */
+export function normalizeMockInterviewResult(
+  result: MockInterviewResult,
+): MockInterviewResult {
+  const testsTotal = Math.max(0, result.testsTotal ?? 0);
+  const testsPassed = Math.min(testsTotal, Math.max(0, result.testsPassed ?? 0));
+  const sandboxVerified = Boolean(result.sandboxVerified);
+  return {
+    ...result,
+    testsPassed,
+    testsTotal,
+    sandboxVerified,
+    solved: sandboxVerified && testsTotal > 0 && testsPassed === testsTotal,
+  };
 }
 
 export function evaluateMockInterviewSession(
@@ -158,20 +180,33 @@ export function evaluateMockInterviewSession(
       commCount += 1;
     }
 
-    if (res.solved) {
+    const qualityBonus =
+      res.codeQualityScore !== null ? (res.codeQualityScore - 3) * 0.04 : 0;
+    const commBonus =
+      res.communicationScore !== null ? (res.communicationScore - 3) * 0.04 : 0;
+
+    if (res.sandboxVerified && res.testsTotal > 0) {
+      const passRate = Math.max(0, Math.min(1, res.testsPassed / res.testsTotal));
+      if (res.testsPassed === res.testsTotal) {
+        solvedCount += 1;
+      }
+      const base = passRate * (res.usedHint ? 0.75 : 1.0);
+      const scaledBonus = (qualityBonus + commBonus) * passRate;
+      points += Math.max(0, Math.min(1.1, base + scaledBonus));
+    } else if (res.solved) {
       solvedCount += 1;
       const base = res.usedHint ? 0.7 : 1.0;
-      const qualityBonus =
-        res.codeQualityScore !== null ? (res.codeQualityScore - 3) * 0.04 : 0;
-      const commBonus =
-        res.communicationScore !== null ? (res.communicationScore - 3) * 0.04 : 0;
       points += Math.max(0.4, Math.min(1.1, base + qualityBonus + commBonus));
     }
   }
 
   const timeFactor =
     totalTimeMinutes > session.durationMinutes
-      ? Math.max(0.8, 1 - (totalTimeMinutes - session.durationMinutes) / (session.durationMinutes * 2))
+      ? Math.max(
+          0.8,
+          1 -
+            (totalTimeMinutes - session.durationMinutes) / (session.durationMinutes * 2),
+        )
       : 1;
 
   const overallScore =
@@ -184,9 +219,10 @@ export function evaluateMockInterviewSession(
     usedHintsCount,
     totalTimeMinutes,
     avgCodeQuality:
-      codeQualityCount > 0 ? Math.round((codeQualitySum / codeQualityCount) * 10) / 10 : null,
-    avgCommunication:
-      commCount > 0 ? Math.round((commSum / commCount) * 10) / 10 : null,
+      codeQualityCount > 0
+        ? Math.round((codeQualitySum / codeQualityCount) * 10) / 10
+        : null,
+    avgCommunication: commCount > 0 ? Math.round((commSum / commCount) * 10) / 10 : null,
     passed: overallScore >= 70,
   };
 }
