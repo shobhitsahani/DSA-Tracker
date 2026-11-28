@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError, useAuth } from "@/components/auth/auth-provider";
 import {
   parseIntervalInput,
   resetRevisionIntervals,
@@ -45,6 +46,7 @@ const hiddenInputClass =
   "absolute size-px overflow-hidden whitespace-nowrap opacity-0 [clip-path:inset(50%)]";
 
 export function DSASettingsScreen() {
+  const { requireAuth } = useAuth();
   const snapshot = useDSAStore((state) => state.snapshot);
   const pending = useDSAStore((state) => state.pending);
   const undoStack = useDSAStore((state) => state.undoStack);
@@ -90,6 +92,7 @@ export function DSASettingsScreen() {
       });
       toast.success("Study goal settings saved.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save settings.");
     }
   }
@@ -128,6 +131,7 @@ export function DSASettingsScreen() {
         },
       });
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(
         err instanceof Error ? err.message : "Could not parse JSON backup file.",
       );
@@ -146,6 +150,7 @@ export function DSASettingsScreen() {
         },
       });
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to reset progress.");
     }
   }
@@ -155,6 +160,7 @@ export function DSASettingsScreen() {
       await undoLastChange();
       toast.success("Reverted to previous DSA snapshot.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to undo.");
     }
   }
@@ -405,7 +411,10 @@ export function DSASettingsScreen() {
               variant="outline"
               size="sm"
               disabled={pending !== null}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                if (!requireAuth()) return;
+                fileInputRef.current?.click();
+              }}
             >
               <FolderInputIcon className="size-3.5" aria-hidden="true" />
               Import DSA JSON

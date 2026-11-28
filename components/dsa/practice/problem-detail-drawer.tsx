@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -94,6 +95,7 @@ export function ProblemDetailDrawer({
       await updateProblemMeta(problem.id, { status: nextStatus as ProblemStatus });
       toast.success(`Status updated to ${PROBLEM_STATUS_LABELS[nextStatus as ProblemStatus]}.`);
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update status.");
     }
   };
@@ -103,6 +105,7 @@ export function ProblemDetailDrawer({
       await updateProblemMeta(problem.id, { bookmarked: !progress.bookmarked });
       toast.success(!progress.bookmarked ? "Problem bookmarked." : "Bookmark removed.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update bookmark.");
     }
   };
@@ -115,6 +118,7 @@ export function ProblemDetailDrawer({
       });
       toast.success("Notes and snippet saved.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save notes.");
     }
   };
@@ -135,6 +139,7 @@ export function ProblemDetailDrawer({
       setAttemptNotes("");
       toast.success("Attempt logged.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to log attempt.");
     }
   };

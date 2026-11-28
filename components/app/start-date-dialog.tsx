@@ -3,6 +3,7 @@
 import { CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,6 +40,7 @@ export function StartDateDialog() {
       toast.success(value ? "Start date saved." : "Start date cleared.");
       setOpen(false);
     } catch (error) {
+      if (isAuthRequiredError(error)) return;
       toast.error("Could not save the start date.", {
         description: error instanceof Error ? error.message : "Try again.",
       });

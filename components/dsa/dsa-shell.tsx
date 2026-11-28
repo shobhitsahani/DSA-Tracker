@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import { ProgressRing } from "@/components/progress-ring";
@@ -113,6 +114,8 @@ export function DSAShell({ children }: { children: ReactNode }) {
                 );
               })}
             </nav>
+
+            <AuthHeaderControls />
 
             <ThemePicker />
 

@@ -1,8 +1,16 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createStore, useStore } from "zustand";
 
+import { AuthRequiredError, useAuth } from "@/components/auth/auth-provider";
 import { apiRequest } from "@/lib/client-api";
 import { deriveTopicStatus, roadmapProgress } from "@/lib/progress";
 import type { RoadmapSnapshot, TopicStatus } from "@/types/roadmap";
@@ -113,12 +121,28 @@ function applyStartDate(
   };
 }
 
-function createRoadmapStore(initialSnapshot: RoadmapSnapshot) {
+type AuthGate = {
+  isAuthenticated: boolean;
+  openAuthModal: () => void;
+};
+
+function assertAuthenticated(authGateRef: { current: AuthGate }) {
+  if (!authGateRef.current.isAuthenticated) {
+    authGateRef.current.openAuthModal();
+    throw new AuthRequiredError();
+  }
+}
+
+function createRoadmapStore(
+  initialSnapshot: RoadmapSnapshot,
+  authGateRef: { current: AuthGate },
+) {
   return createStore<RoadmapState>()((set, get) => ({
     snapshot: initialSnapshot,
     pending: null,
 
     toggleSubtopic: async (subtopicId, done) => {
+      assertAuthenticated(authGateRef);
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -143,6 +167,7 @@ function createRoadmapStore(initialSnapshot: RoadmapSnapshot) {
     },
 
     saveNotes: async (topicId, notes) => {
+      assertAuthenticated(authGateRef);
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -167,6 +192,7 @@ function createRoadmapStore(initialSnapshot: RoadmapSnapshot) {
     },
 
     saveTopicStatus: async (topicId, status) => {
+      assertAuthenticated(authGateRef);
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -191,6 +217,7 @@ function createRoadmapStore(initialSnapshot: RoadmapSnapshot) {
     },
 
     saveStartDate: async (startDate) => {
+      assertAuthenticated(authGateRef);
       const { snapshot, pending } = get();
       if (pending !== null) return;
       const previous = snapshot;
@@ -221,12 +248,28 @@ const RoadmapStoreContext = createContext<RoadmapStore | null>(null);
 
 export function RoadmapStoreProvider({
   initialSnapshot,
+  isAuthenticated,
   children,
 }: {
   initialSnapshot: RoadmapSnapshot;
+  isAuthenticated?: boolean;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createRoadmapStore(initialSnapshot));
+  const auth = useAuth();
+  const effectiveAuth = isAuthenticated ?? auth.isAuthenticated;
+  const authGateRef = useRef<AuthGate>({
+    isAuthenticated: effectiveAuth,
+    openAuthModal: auth.openAuthModal,
+  });
+
+  useEffect(() => {
+    authGateRef.current = {
+      isAuthenticated: effectiveAuth,
+      openAuthModal: auth.openAuthModal,
+    };
+  }, [auth.openAuthModal, effectiveAuth]);
+
+  const [store] = useState(() => createRoadmapStore(initialSnapshot, authGateRef));
 
   return (
     <RoadmapStoreContext.Provider value={store}>{children}</RoadmapStoreContext.Provider>

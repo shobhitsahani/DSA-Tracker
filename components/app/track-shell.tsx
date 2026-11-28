@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { FirstPaintSkeleton } from "@/components/skeletons/first-paint";
 import { ProductShell } from "@/components/app/product-shell";
+import { getSession } from "@/lib/auth/session";
 import { getRoadmapSnapshot } from "@/lib/roadmap-server";
 import { getRequestTrackSlug } from "@/lib/track-context";
 import { RoadmapStoreProvider } from "@/store/roadmap-store";
@@ -15,10 +16,17 @@ export async function TrackShell({
   slug: string;
   children: ReactNode;
 }) {
-  const snapshot = await getRoadmapSnapshot(slug);
+  const [snapshot, session] = await Promise.all([
+    getRoadmapSnapshot(slug),
+    getSession(),
+  ]);
 
   return (
-    <RoadmapStoreProvider key={snapshot.track.slug} initialSnapshot={snapshot}>
+    <RoadmapStoreProvider
+      key={snapshot.track.slug}
+      initialSnapshot={snapshot}
+      isAuthenticated={session !== null}
+    >
       <ProductShell>{children}</ProductShell>
     </RoadmapStoreProvider>
   );

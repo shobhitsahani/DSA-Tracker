@@ -16,6 +16,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import { ShortcutsDialog } from "@/components/command/shortcuts-dialog";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import { siteConfig } from "@/lib/site";
@@ -65,6 +66,7 @@ function isTypingTarget(target: EventTarget | null) {
 }
 
 export function CommandPalette() {
+  const { requireAuth } = useAuth();
   const open = useUiStore((state) => state.commandOpen);
   const setOpen = useUiStore((state) => state.setCommandOpen);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -282,6 +284,7 @@ export function CommandPalette() {
               value="Reset progress"
               onSelect={() =>
                 runCommand(() => {
+                  if (!requireAuth()) return;
                   void resetAllProgress(snapshot, replaceSnapshot);
                 })
               }

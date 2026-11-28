@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 
 import { trackSlugs } from "@/content/tracks";
 import { TrackAttribute } from "@/components/app/track-attribute";
+import { getSession } from "@/lib/auth/session";
 import { themeColors } from "@/lib/theme/config";
 import { themeInitScript } from "@/lib/theme/theme-script";
 import { getRequestTrackSlug } from "@/lib/track-context";
@@ -49,7 +50,10 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const trackSlug = await getRequestTrackSlug();
+  const [trackSlug, session] = await Promise.all([
+    getRequestTrackSlug(),
+    getSession(),
+  ]);
 
   return (
     <html
@@ -67,7 +71,7 @@ export default async function RootLayout({
         <script id="theme-init" dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
       </head>
       <body className="min-h-dvh bg-canvas text-ink antialiased">
-        <Providers>
+        <Providers initialUser={session}>
           <TrackAttribute initialSlug={trackSlug} trackSlugs={trackSlugs} />
           {children}
         </Providers>

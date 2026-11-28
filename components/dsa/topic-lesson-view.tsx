@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { DSAVisualizer } from "@/components/dsa/visualizers";
 import { ProgressBar } from "@/components/progress-bar";
 import { Badge } from "@/components/ui/badge";
@@ -134,6 +135,7 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
       await setLessonCompleted(lesson.id, phase.order, !isCompleted);
       toast.success(!isCompleted ? "Lesson marked complete." : "Lesson marked incomplete.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update lesson status.");
     }
   };
@@ -142,6 +144,7 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
     try {
       await toggleLessonSection(lesson.id, phase.order, sectionId);
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update section checklist.");
     }
   };
@@ -151,6 +154,7 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
       await saveLessonNotes(lesson.id, phase.order, notesDraft);
       toast.success("Lesson notes saved.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save lesson notes.");
     }
   };
