@@ -5,6 +5,7 @@ import { DSAShell } from "@/components/dsa/dsa-shell";
 import { FirstPaintSkeleton } from "@/components/skeletons/first-paint";
 import { getSession } from "@/lib/auth/session";
 import { getDSASnapshot } from "@/lib/dsa/server";
+import { getRoadmapSnapshot } from "@/lib/roadmap-server";
 import { DSAStoreProvider } from "@/store/dsa-store";
 
 export const metadata: Metadata = {
@@ -17,11 +18,15 @@ export const metadata: Metadata = {
 };
 
 async function DSALayoutBoundary({ children }: { children: ReactNode }) {
-  const [snapshot, session] = await Promise.all([getDSASnapshot(), getSession()]);
+  const [snapshot, session, roadmap] = await Promise.all([
+    getDSASnapshot(),
+    getSession(),
+    getRoadmapSnapshot("dsa"),
+  ]);
 
   return (
     <DSAStoreProvider initialSnapshot={snapshot} isAuthenticated={session !== null}>
-      <DSAShell>{children}</DSAShell>
+      <DSAShell trackSummaries={roadmap.tracks}>{children}</DSAShell>
     </DSAStoreProvider>
   );
 }

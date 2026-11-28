@@ -40,16 +40,13 @@ async function signInViaModal(page: Page, email: string, expectedRedirectPath: s
 test.describe("Authentication & Guest Gate E2E", () => {
   test.setTimeout(90_000);
 
-  test("Guest browses /dsa, /backend, /ai-engineer at 0% with Guest View pill, gets AuthModal on click, and direct API writes return 401", async ({
+  test("Guest browses /dsa, /backend, /ai-engineer at 0%, gets AuthModal on click, and direct API writes return 401", async ({
     page,
   }) => {
     // 1. /dsa guest view
     await open(page, "/dsa");
     await expect(page.getByText("0/180 solved")).toBeVisible();
     await expect(page.getByTestId("auth-sign-in-button")).toBeVisible();
-    await expect(
-      page.getByTestId("guest-view-pill").or(page.getByTestId("guest-view-pill-compact")),
-    ).toBeVisible();
 
     // 2. /ai-engineer guest view
     await open(page, "/ai-engineer");

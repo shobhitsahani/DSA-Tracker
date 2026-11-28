@@ -61,27 +61,28 @@ export function Masthead() {
           })}
         </nav>
 
+        <span className="hidden max-w-40 truncate font-mono text-micro tracking-[0.12em] text-ink-subtle uppercase 2xl:inline">
+          {track.subtitle}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label="⌘K — open the command palette"
+          title="Command palette (Ctrl+K)"
+          className="hidden px-2.5 md:inline-flex"
+          onClick={() => setCommandOpen(true)}
+        >
+          <span
+            aria-hidden="true"
+            className="font-mono text-micro tracking-[0.08em] not-italic"
+          >
+            ⌘K
+          </span>
+        </Button>
+
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
           <TrackSwitcher className="hidden w-[164px] md:flex lg:w-[272px] xl:w-[316px]" />
-          <span className="hidden max-w-48 truncate font-mono text-micro tracking-[0.12em] text-ink-subtle uppercase 2xl:inline">
-            {track.subtitle}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label="⌘K — open the command palette"
-            title="Command palette (Ctrl+K)"
-            className="px-2.5"
-            onClick={() => setCommandOpen(true)}
-          >
-            <span
-              aria-hidden="true"
-              className="font-mono text-micro tracking-[0.08em] not-italic"
-            >
-              ⌘K
-            </span>
-          </Button>
           <AuthHeaderControls />
           <ThemePicker />
           <Tooltip>

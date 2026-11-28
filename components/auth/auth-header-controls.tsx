@@ -40,18 +40,6 @@ export function AuthHeaderControls() {
 
   return (
     <div className="flex items-center gap-2">
-      <span
-        data-testid="guest-view-pill"
-        className="hidden items-center rounded-sm border border-hairline bg-panel px-2.5 py-1 font-mono text-micro tracking-[0.06em] text-ink-muted xl:inline-flex"
-      >
-        Guest View · Sign in to track progress
-      </span>
-      <span
-        data-testid="guest-view-pill-compact"
-        className="inline-flex items-center rounded-sm border border-hairline bg-panel px-2 py-1 font-mono text-micro tracking-[0.06em] text-ink-muted xl:hidden"
-      >
-        Guest View
-      </span>
       <Button
         type="button"
         variant="outline"

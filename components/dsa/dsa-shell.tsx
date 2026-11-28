@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from "react";
 
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
+import { TrackSwitcherView } from "@/components/app/track-switcher";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import { ProgressRing } from "@/components/progress-ring";
@@ -26,6 +27,7 @@ import { calculateOverallProgress } from "@/lib/dsa/progress";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
+import type { TrackSummary } from "@/types/roadmap";
 
 const DSA_NAV_ITEMS = [
   {
@@ -78,12 +80,6 @@ const DSA_NAV_ITEMS = [
   },
 ] as const;
 
-const TRACK_LINKS = [
-  { slug: "backend", label: "Backend", short: "BE", href: "/backend" },
-  { slug: "ai-engineer", label: "AI Engineer", short: "AI", href: "/ai-engineer" },
-  { slug: "dsa", label: "DSA", short: "DSA", href: "/dsa" },
-] as const;
-
 function isNavActive(pathname: string, item: (typeof DSA_NAV_ITEMS)[number]): boolean {
   if (item.href === "/dsa/roadmap" && pathname === "/dsa") {
     return true;
@@ -93,10 +89,22 @@ function isNavActive(pathname: string, item: (typeof DSA_NAV_ITEMS)[number]): bo
   );
 }
 
-export function DSAShell({ children }: { children: ReactNode }) {
+export function DSAShell({
+  children,
+  trackSummaries,
+}: {
+  children: ReactNode;
+  trackSummaries: TrackSummary[];
+}) {
   const pathname = usePathname();
   const snapshot = useDSAStore((state) => state.snapshot);
   const overall = calculateOverallProgress(dsaCurriculum, snapshot);
+  const switcherItems = trackSummaries.map((track) => ({
+    slug: track.slug,
+    title: track.title,
+    percent: track.slug === "dsa" ? overall.percent : track.percent,
+    href: `/${track.slug}`,
+  }));
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
@@ -132,30 +140,11 @@ export function DSAShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 lg:gap-3">
-            <nav
-              aria-label="Track switcher"
-              className="hidden items-center rounded-sm border border-hairline bg-panel p-0.5 sm:flex"
-            >
-              {TRACK_LINKS.map((track) => {
-                const active = track.slug === "dsa";
-                return (
-                  <Link
-                    key={track.slug}
-                    href={track.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "rounded-[3px] px-2.5 py-1.5 font-mono text-micro tracking-[0.08em] uppercase transition-colors",
-                      active
-                        ? "bg-chrome-indicator text-ink"
-                        : "text-ink-muted hover:text-ink",
-                    )}
-                  >
-                    <span className="hidden lg:inline">{track.label}</span>
-                    <span className="lg:hidden">{track.short}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+            <TrackSwitcherView
+              items={switcherItems}
+              activeSlug="dsa"
+              className="hidden w-[164px] md:flex lg:w-[272px] xl:w-[316px]"
+            />
 
             <AuthHeaderControls />
 
@@ -220,6 +209,10 @@ export function DSAShell({ children }: { children: ReactNode }) {
       <main id="main" className="mx-auto max-w-[1440px] px-4 pb-24 md:px-10 md:pb-16">
         {children}
       </main>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-canvas px-4 py-2 md:hidden">
+        <TrackSwitcherView items={switcherItems} activeSlug="dsa" variant="mobile" />
+      </div>
     </div>
   );
 }
