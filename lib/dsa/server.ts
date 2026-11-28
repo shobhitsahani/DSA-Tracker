@@ -649,7 +649,10 @@ export async function completeDSAMockInterview(
   input: { results: MockInterviewResult[]; notes?: string },
 ): Promise<{ session: MockInterviewSession; snapshot: DSASnapshot }> {
   let updatedSession: MockInterviewSession | null = null;
-  const normalizedResults = input.results.map(normalizeMockInterviewResult);
+  const normalizedResults = input.results.map((r) => ({
+    ...normalizeMockInterviewResult(r),
+    language: r.language ?? "python",
+  }));
   const snapshot = await mutateDSA((current) => {
     const idx = current.mockInterviews.findIndex((m) => m.id === sessionId);
     if (idx === -1) {
