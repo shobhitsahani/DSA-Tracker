@@ -18,7 +18,10 @@ import {
 import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
-import { SandboxCodeEditor } from "@/components/dsa/analytics/sandbox-code-editor";
+import {
+  SANDBOX_LANGUAGE_LABELS,
+  SandboxCodeEditor,
+} from "@/components/dsa/analytics/sandbox-code-editor";
 import { RulerMark } from "@/components/empty-states/line-art";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -57,6 +60,7 @@ import type {
   MockInterviewSession,
   SandboxExecuteMode,
   SandboxExecuteResponse,
+  SandboxLanguage,
 } from "@/types/dsa";
 
 const trendConfig = {
@@ -94,7 +98,10 @@ export function MockInterviewPanel() {
   const [timerPaused, setTimerPaused] = useState(false);
 
   const [results, setResults] = useState<Record<number, MockInterviewResult>>({});
-  const [codeByProblem, setCodeByProblem] = useState<Record<number, string>>({});
+  const [languageByProblem, setLanguageByProblem] = useState<
+    Record<number, SandboxLanguage>
+  >({});
+  const [codeByProblemLang, setCodeByProblemLang] = useState<Record<string, string>>({});
   const [revealedHintsByProblem, setRevealedHintsByProblem] = useState<
     Record<number, number>
   >({});
@@ -153,12 +160,14 @@ export function MockInterviewPanel() {
       });
 
       const initialResults: Record<number, MockInterviewResult> = {};
-      const initialCode: Record<number, string> = {};
+      const initialCode: Record<string, string> = {};
+      const initialLanguages: Record<number, SandboxLanguage> = {};
       const initialElapsed: Record<number, number> = {};
 
       for (const problem of picked) {
-        const config = getProblemSandboxConfig(problem.id);
-        initialCode[problem.id] = config.starterCodePython;
+        const config = getSandboxConfigForLanguage(problem.id, "python");
+        initialLanguages[problem.id] = "python";
+        initialCode[codeKey(problem.id, "python")] = config.starterCode;
         initialElapsed[problem.id] = 0;
         initialResults[problem.id] = {
           problemId: problem.id,
@@ -167,7 +176,8 @@ export function MockInterviewPanel() {
           usedHint: false,
           codeQualityScore: null,
           communicationScore: null,
-          submittedCode: config.starterCodePython,
+          submittedCode: config.starterCode,
+          language: "python",
           testsPassed: 0,
           testsTotal: 0,
           runtimeMs: null,
@@ -177,7 +187,8 @@ export function MockInterviewPanel() {
       }
 
       setResults(initialResults);
-      setCodeByProblem(initialCode);
+      setLanguageByProblem(initialLanguages);
+      setCodeByProblemLang(initialCode);
       setRevealedHintsByProblem({});
       setExecutionByProblem({});
       setProblemElapsedSeconds(initialElapsed);
@@ -193,11 +204,24 @@ export function MockInterviewPanel() {
     }
   }
 
+  function handleLanguageChange(problemId: number, nextLanguage: SandboxLanguage) {
+    setLanguageByProblem((prev) => ({ ...prev, [problemId]: nextLanguage }));
+    const key = codeKey(problemId, nextLanguage);
+    setCodeByProblemLang((prev) => {
+      if (prev[key] !== undefined) return prev;
+      const config = getSandboxConfigForLanguage(problemId, nextLanguage);
+      return { ...prev, [key]: config.starterCode };
+    });
+  }
+
   async function handleExecuteSandbox(execMode: SandboxExecuteMode) {
     if (!activeSession || activeProblemId === null) return;
-    const code = (codeByProblem[activeProblemId] ?? "").trimEnd();
+    const activeLang = languageByProblem[activeProblemId] ?? "python";
+    const code = (codeByProblemLang[codeKey(activeProblemId, activeLang)] ?? "").trimEnd();
     if (!code.trim()) {
-      toast.error("Write Python code before running tests.");
+      toast.error(
+        `Write ${SANDBOX_LANGUAGE_LABELS[activeLang]} code before running tests.`,
+      );
       return;
     }
 
@@ -213,7 +237,7 @@ export function MockInterviewPanel() {
           problemId: activeProblemId,
           code,
           mode: execMode,
-          language: "python",
+          language: activeLang,
         }),
       });
 
@@ -256,6 +280,7 @@ export function MockInterviewPanel() {
             [activeProblemId]: {
               ...current,
               submittedCode: code,
+              language: activeLang,
               testsPassed: data.passedCount,
               testsTotal: data.totalCount,
               runtimeMs: data.runtimeMs,
@@ -307,20 +332,24 @@ export function MockInterviewPanel() {
   async function handleCompleteSession() {
     if (!activeSession) return;
     const resultList = activeSession.problemIds
-      .map((id) => {
+      .map((id): MockInterviewResult | null => {
         const base = results[id];
         if (!base) return null;
         const elapsedMins =
           base.timeSpentMinutes > 0
             ? base.timeSpentMinutes
             : Math.max(1, Math.round((problemElapsedSeconds[id] ?? 0) / 60));
+        const lang = base.sandboxVerified
+          ? (base.language ?? languageByProblem[id] ?? "python")
+          : (languageByProblem[id] ?? base.language ?? "python");
         return {
           ...base,
-          submittedCode: codeByProblem[id] ?? base.submittedCode,
+          language: lang,
+          submittedCode: codeByProblemLang[codeKey(id, lang)] ?? base.submittedCode,
           timeSpentMinutes: elapsedMins,
         };
       })
-      .filter((r): r is MockInterviewResult => Boolean(r));
+      .filter((r): r is MockInterviewResult => r !== null);
 
     try {
       const completed = await completeMockInterview(activeSession.id, {
@@ -378,8 +407,12 @@ export function MockInterviewPanel() {
     : null;
   const currentResult =
     activeProblemId !== null ? (results[activeProblemId] ?? null) : null;
+  const currentLanguage: SandboxLanguage =
+    activeProblemId !== null ? (languageByProblem[activeProblemId] ?? "python") : "python";
   const currentSandboxConfig =
-    activeProblemId !== null ? getProblemSandboxConfig(activeProblemId) : null;
+    activeProblemId !== null
+      ? getSandboxConfigForLanguage(activeProblemId, currentLanguage)
+      : null;
   const currentExecution =
     activeProblemId !== null ? (executionByProblem[activeProblemId] ?? null) : null;
   const currentHintsRevealed =
@@ -396,7 +429,7 @@ export function MockInterviewPanel() {
         </h2>
         <p className="mt-1 font-sans text-body text-ink-muted">
           Solve 30m (1 problem), 45m (2 problems), or 60m (3 problems) sets in an isolated
-          Python sandbox with automated test grading.
+          multi-language sandbox with automated test grading.
         </p>
       </div>
 
@@ -645,17 +678,24 @@ export function MockInterviewPanel() {
               </div>
             </div>
 
-            {/* Right pane: Python editor, Run/Submit actions, E2B test results */}
+            {/* Right pane: Multi-language editor, Run/Submit actions, E2B test results */}
             <div className="min-w-0 space-y-4 lg:col-span-7">
               <SandboxCodeEditor
                 value={
-                  codeByProblem[currentProblem.id] ??
-                  currentSandboxConfig.starterCodePython
+                  codeByProblemLang[codeKey(currentProblem.id, currentLanguage)] ??
+                  currentSandboxConfig.starterCode
                 }
                 onChange={(nextCode) =>
-                  setCodeByProblem((prev) => ({ ...prev, [currentProblem.id]: nextCode }))
+                  setCodeByProblemLang((prev) => ({
+                    ...prev,
+                    [codeKey(currentProblem.id, currentLanguage)]: nextCode,
+                  }))
                 }
-                starterCode={currentSandboxConfig.starterCodePython}
+                starterCode={currentSandboxConfig.starterCode}
+                language={currentLanguage}
+                onLanguageChange={(nextLang) =>
+                  handleLanguageChange(currentProblem.id, nextLang)
+                }
                 disabled={executingMode !== null}
                 functionName={currentSandboxConfig.functionName}
                 isClassBased={currentSandboxConfig.isClassBased}
@@ -1050,30 +1090,119 @@ export function MockInterviewPanel() {
               {[...completedHistory]
                 .reverse()
                 .slice(0, 8)
-                .map((m) => (
-                  <li
-                    key={m.id}
-                    className="flex items-center justify-between gap-3 py-2.5"
-                  >
-                    <div>
-                      <p className="font-mono text-caption text-ink tabular-nums">
-                        {m.durationMinutes}m · {m.problemIds.length} problems
-                      </p>
-                      <p className="font-mono text-micro text-ink-subtle tabular-nums">
-                        {(m.completedAt ?? m.startedAt).slice(0, 10)}
-                      </p>
-                    </div>
-                    <Badge variant={(m.overallScore ?? 0) >= 70 ? "phase-1" : "outline"}>
-                      {Math.round(m.overallScore ?? 0)}%
-                    </Badge>
-                  </li>
-                ))}
+                .map((m) => {
+                  const usedLanguages = getSessionLanguages(m);
+                  return (
+                    <li
+                      key={m.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono text-caption text-ink tabular-nums">
+                          {m.durationMinutes}m · {m.problemIds.length} problems
+                        </p>
+                        <p className="font-mono text-micro text-ink-subtle tabular-nums">
+                          {(m.completedAt ?? m.startedAt).slice(0, 10)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {usedLanguages.map((lang) => (
+                          <Badge key={lang} variant="outline">
+                            {SANDBOX_LANGUAGE_LABELS[lang]}
+                          </Badge>
+                        ))}
+                        <Badge
+                          variant={(m.overallScore ?? 0) >= 70 ? "phase-1" : "outline"}
+                        >
+                          {Math.round(m.overallScore ?? 0)}%
+                        </Badge>
+                      </div>
+                    </li>
+                  );
+                })}
             </ul>
           )}
         </div>
       </div>
     </section>
   );
+}
+
+function codeKey(problemId: number, language: SandboxLanguage): string {
+  return `${problemId}:${language}`;
+}
+
+function buildFallbackStarterCode(
+  language: SandboxLanguage,
+  functionName: string,
+  isClassBased: boolean,
+): string {
+  switch (language) {
+    case "javascript":
+      return isClassBased
+        ? `class ${functionName} {\n    constructor() {\n    }\n}\n`
+        : `function ${functionName}() {\n    \n}\n`;
+    case "typescript":
+      return isClassBased
+        ? `class ${functionName} {\n    constructor() {\n    }\n}\n`
+        : `function ${functionName}(...args: unknown[]): unknown {\n    return null;\n}\n`;
+    case "java":
+      return isClassBased
+        ? `class ${functionName} {\n    public ${functionName}() {\n    }\n}\n`
+        : `class Solution {\n    public Object ${functionName}() {\n        return null;\n    }\n}\n`;
+    case "cpp":
+      return isClassBased
+        ? `class ${functionName} {\npublic:\n    ${functionName}() {}\n};\n`
+        : `class Solution {\npublic:\n    // Implement ${functionName}\n};\n`;
+    case "python":
+    default:
+      return isClassBased
+        ? `class ${functionName}:\n    def __init__(self):\n        pass\n`
+        : `def ${functionName}():\n    pass\n`;
+  }
+}
+
+type MultiLangSandboxConfig = ReturnType<typeof getProblemSandboxConfig> & {
+  language?: SandboxLanguage;
+  starterCode?: string;
+};
+
+function getSandboxConfigForLanguage(
+  problemId: number,
+  language: SandboxLanguage,
+): Omit<MultiLangSandboxConfig, "language" | "starterCode"> & {
+  language: SandboxLanguage;
+  starterCode: string;
+} {
+  const fn = getProblemSandboxConfig as (
+    id: number,
+    lang?: SandboxLanguage,
+  ) => MultiLangSandboxConfig;
+  const config = fn(problemId, language);
+  return {
+    ...config,
+    language: config.language ?? language,
+    starterCode:
+      config.starterCode ??
+      (language === "python"
+        ? config.starterCodePython
+        : buildFallbackStarterCode(
+            language,
+            config.functionName,
+            config.isClassBased,
+          )),
+  };
+}
+
+function getSessionLanguages(session: MockInterviewSession): SandboxLanguage[] {
+  const langs = new Set<SandboxLanguage>();
+  for (const res of session.results) {
+    const lang = res.language ?? "python";
+    if (lang in SANDBOX_LANGUAGE_LABELS) {
+      langs.add(lang);
+    }
+  }
+  return langs.size > 0 ? Array.from(langs) : ["python"];
 }
 
 function extractErrorMessage(payload: unknown): string | null {

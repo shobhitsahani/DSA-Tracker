@@ -5,12 +5,41 @@ import { RotateCcwIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import type { SandboxLanguage } from "@/types/dsa";
+
+export const SANDBOX_LANGUAGE_OPTIONS: ReadonlyArray<{
+  value: SandboxLanguage;
+  label: string;
+}> = [
+  { value: "python", label: "Python" },
+  { value: "javascript", label: "JavaScript" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "java", label: "Java" },
+  { value: "cpp", label: "C++" },
+];
+
+export const SANDBOX_LANGUAGE_LABELS: Record<SandboxLanguage, string> = {
+  python: "Python",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  java: "Java",
+  cpp: "C++",
+};
 
 type SandboxCodeEditorProps = {
   value: string;
   onChange: (nextValue: string) => void;
   starterCode: string;
+  language?: SandboxLanguage;
+  onLanguageChange?: (nextLanguage: SandboxLanguage) => void;
   disabled?: boolean;
   functionName?: string;
   isClassBased?: boolean;
@@ -18,10 +47,25 @@ type SandboxCodeEditorProps = {
 
 const INDENT = "    ";
 
+function formatEntrySignature(
+  language: SandboxLanguage,
+  functionName: string,
+  isClassBased: boolean,
+): string {
+  if (isClassBased) return `class ${functionName}`;
+  if (language === "python") return `def ${functionName}(...)`;
+  if (language === "javascript" || language === "typescript") {
+    return `function ${functionName}(...)`;
+  }
+  return `${functionName}(...)`;
+}
+
 export function SandboxCodeEditor({
   value,
   onChange,
   starterCode,
+  language = "python",
+  onLanguageChange,
   disabled = false,
   functionName,
   isClassBased = false,
@@ -75,10 +119,35 @@ export function SandboxCodeEditor({
     <div className="overflow-hidden rounded-sm border border-hairline-strong bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-raised px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="default">Python 3</Badge>
+          {onLanguageChange ? (
+            <Select
+              value={language}
+              disabled={disabled}
+              onValueChange={(val) => {
+                if (val) onLanguageChange(val as SandboxLanguage);
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Sandbox language"
+                className="min-w-[126px] font-mono text-micro"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SANDBOX_LANGUAGE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Badge variant="default">{SANDBOX_LANGUAGE_LABELS[language]}</Badge>
+          )}
           {functionName && (
             <span className="font-mono text-micro text-ink-muted">
-              {isClassBased ? `class ${functionName}` : `def ${functionName}(...)`}
+              {formatEntrySignature(language, functionName, isClassBased)}
             </span>
           )}
         </div>
@@ -107,7 +176,7 @@ export function SandboxCodeEditor({
 
         <textarea
           ref={textareaRef}
-          aria-label="Python solution editor"
+          aria-label={`${SANDBOX_LANGUAGE_LABELS[language]} solution editor`}
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
