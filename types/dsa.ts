@@ -96,6 +96,15 @@ export const studyGoalSettingsSchema = z.object({
 });
 export type StudyGoalSettings = z.infer<typeof studyGoalSettingsSchema>;
 
+export const sandboxLanguageSchema = z.enum([
+  "python",
+  "javascript",
+  "typescript",
+  "java",
+  "cpp",
+]);
+export type SandboxLanguage = z.infer<typeof sandboxLanguageSchema>;
+
 export const mockInterviewResultSchema = z.object({
   problemId: z.number().int().min(1).max(180),
   solved: z.boolean(),
@@ -104,6 +113,7 @@ export const mockInterviewResultSchema = z.object({
   codeQualityScore: z.number().int().min(1).max(5).nullable().default(null),
   communicationScore: z.number().int().min(1).max(5).nullable().default(null),
   submittedCode: z.string().max(100_000).default(""),
+  language: sandboxLanguageSchema.default("python").optional(),
   testsPassed: z.number().int().nonnegative().default(0),
   testsTotal: z.number().int().nonnegative().default(0),
   runtimeMs: z.number().nonnegative().nullable().default(null),
@@ -111,9 +121,6 @@ export const mockInterviewResultSchema = z.object({
   sandboxVerified: z.boolean().default(false),
 });
 export type MockInterviewResult = z.infer<typeof mockInterviewResultSchema>;
-
-export const sandboxLanguageSchema = z.literal("python");
-export type SandboxLanguage = z.infer<typeof sandboxLanguageSchema>;
 
 export const sandboxExecuteModeSchema = z.enum(["run", "submit"]);
 export type SandboxExecuteMode = z.infer<typeof sandboxExecuteModeSchema>;
