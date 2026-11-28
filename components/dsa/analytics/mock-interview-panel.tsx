@@ -217,7 +217,9 @@ export function MockInterviewPanel() {
   async function handleExecuteSandbox(execMode: SandboxExecuteMode) {
     if (!activeSession || activeProblemId === null) return;
     const activeLang = languageByProblem[activeProblemId] ?? "python";
-    const code = (codeByProblemLang[codeKey(activeProblemId, activeLang)] ?? "").trimEnd();
+    const code = (
+      codeByProblemLang[codeKey(activeProblemId, activeLang)] ?? ""
+    ).trimEnd();
     if (!code.trim()) {
       toast.error(
         `Write ${SANDBOX_LANGUAGE_LABELS[activeLang]} code before running tests.`,
@@ -408,7 +410,9 @@ export function MockInterviewPanel() {
   const currentResult =
     activeProblemId !== null ? (results[activeProblemId] ?? null) : null;
   const currentLanguage: SandboxLanguage =
-    activeProblemId !== null ? (languageByProblem[activeProblemId] ?? "python") : "python";
+    activeProblemId !== null
+      ? (languageByProblem[activeProblemId] ?? "python")
+      : "python";
   const currentSandboxConfig =
     activeProblemId !== null
       ? getSandboxConfigForLanguage(activeProblemId, currentLanguage)
@@ -1041,11 +1045,11 @@ export function MockInterviewPanel() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
+        <div className="min-w-0 overflow-hidden rounded-sm border border-hairline bg-panel p-5">
           <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
             Mock score trend
           </h3>
-          <div className="mt-4">
+          <div className="mt-4 min-w-0 overflow-hidden">
             {trendData.length === 0 ? (
               <Empty className="min-h-[180px] border border-hairline bg-raised py-6">
                 <EmptyHeader>
@@ -1186,11 +1190,7 @@ function getSandboxConfigForLanguage(
       config.starterCode ??
       (language === "python"
         ? config.starterCodePython
-        : buildFallbackStarterCode(
-            language,
-            config.functionName,
-            config.isClassBased,
-          )),
+        : buildFallbackStarterCode(language, config.functionName, config.isClassBased)),
   };
 }
 

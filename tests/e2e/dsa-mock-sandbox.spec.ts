@@ -147,6 +147,7 @@ async function assertNoSeriousAxeViolations(page: Page, label: string) {
 }
 
 test.describe("DSA Sandbox Mock Interview E2E", () => {
+  test.describe.configure({ mode: "serial" });
   test.setTimeout(90_000);
 
   test("Start timed mock interview, run samples, submit Python code, verify score & persistence across reload", async ({
@@ -239,7 +240,7 @@ test.describe("DSA Sandbox Mock Interview E2E", () => {
 
     // Switch to JavaScript and edit
     await langTrigger.click();
-    await page.getByRole("option", { name: "JavaScript" }).click();
+    await page.getByRole("option", { name: "JavaScript", exact: true }).click();
     const jsEditor = page.getByRole("textbox", { name: "JavaScript solution editor" });
     await expect(jsEditor).toBeVisible();
     const jsStarter = await jsEditor.inputValue();
@@ -248,7 +249,7 @@ test.describe("DSA Sandbox Mock Interview E2E", () => {
     // Verify C++, Java, TypeScript options load their editors
     for (const langLabel of ["C++", "Java", "TypeScript"] as const) {
       await langTrigger.click();
-      await page.getByRole("option", { name: langLabel }).click();
+      await page.getByRole("option", { name: langLabel, exact: true }).click();
       await expect(
         page.getByRole("textbox", { name: `${langLabel} solution editor` }),
       ).toBeVisible();
@@ -256,12 +257,12 @@ test.describe("DSA Sandbox Mock Interview E2E", () => {
 
     // Switch back to Python and verify code was preserved
     await langTrigger.click();
-    await page.getByRole("option", { name: "Python" }).click();
+    await page.getByRole("option", { name: "Python", exact: true }).click();
     await expect(pyEditor).toHaveValue(`${pyStarter}\n# python preserved`);
 
     // Switch back to JavaScript and verify code was preserved
     await langTrigger.click();
-    await page.getByRole("option", { name: "JavaScript" }).click();
+    await page.getByRole("option", { name: "JavaScript", exact: true }).click();
     await expect(jsEditor).toHaveValue(`${jsStarter}\n// js preserved`);
 
     // Run samples & submit in JavaScript

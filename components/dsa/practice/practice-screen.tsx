@@ -34,13 +34,7 @@ import type { DSASnapshot, ProblemStatus } from "@/types/dsa";
 import { PROBLEM_STATUS_LABELS, ProblemDetailDrawer } from "./problem-detail-drawer";
 
 type PracticeView =
-  | "all"
-  | "unseen"
-  | "attempted"
-  | "solved"
-  | "bookmarked"
-  | "due"
-  | "by-phase";
+  "all" | "unseen" | "attempted" | "solved" | "bookmarked" | "due" | "by-phase";
 
 type SortKey = "id" | "difficulty" | "status" | "attempts";
 
@@ -53,6 +47,13 @@ const PRACTICE_VIEWS: Array<{ id: PracticeView; label: string }> = [
   { id: "due", label: "Due Review" },
   { id: "by-phase", label: "By Phase" },
 ];
+
+const SORT_LABELS: Record<SortKey, string> = {
+  id: "Sort: #ID Order",
+  difficulty: "Sort: Difficulty",
+  status: "Sort: Status",
+  attempts: "Sort: Most Attempts",
+};
 
 const DIFFICULTY_RANK: Record<DSADifficulty, number> = {
   Easy: 1,
@@ -135,7 +136,9 @@ export function PracticeScreen() {
       const pb = getProblemProgress(snapshot, b.id);
       switch (sortBy) {
         case "difficulty":
-          return DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.id - b.id;
+          return (
+            DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.id - b.id
+          );
         case "status":
           return STATUS_RANK[pa.status] - STATUS_RANK[pb.status] || a.id - b.id;
         case "attempts":
@@ -182,8 +185,8 @@ export function PracticeScreen() {
             Problem Set<span className="text-track-accent">.</span>
           </h1>
           <p className="mt-3 max-w-2xl font-sans text-body-lg leading-relaxed text-ink-muted">
-            Track attempts, mastery status, personal notes, and spaced-repetition intervals
-            across all 18 problem-bearing phases.
+            Track attempts, mastery status, personal notes, and spaced-repetition
+            intervals across all 18 problem-bearing phases.
           </p>
         </div>
 
@@ -244,10 +247,12 @@ export function PracticeScreen() {
           value={difficultyFilter}
           onValueChange={(v) => v && setDifficultyFilter(v)}
         >
-          <SelectTrigger aria-label="Filter by difficulty">
-            <SelectValue placeholder="Difficulty" />
+          <SelectTrigger aria-label="Filter by difficulty" className="w-full">
+            <SelectValue placeholder="Difficulty">
+              {(v: string | null) => (!v || v === "all" ? "All difficulties" : v)}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent align="start" alignItemWithTrigger={false}>
             <SelectItem value="all">All difficulties</SelectItem>
             <SelectItem value="Easy">Easy</SelectItem>
             <SelectItem value="Medium">Medium</SelectItem>
@@ -256,10 +261,24 @@ export function PracticeScreen() {
         </Select>
 
         <Select value={phaseFilter} onValueChange={(v) => v && setPhaseFilter(v)}>
-          <SelectTrigger aria-label="Filter by phase">
-            <SelectValue placeholder="Phase" />
+          <SelectTrigger aria-label="Filter by phase" className="w-full">
+            <SelectValue placeholder="Phase">
+              {(v: string | null) => {
+                if (!v || v === "all") return "All phases (1–18)";
+                const phase = dsaCurriculum.phases.find((p) => String(p.order) === v);
+                return phase
+                  ? `Phase ${String(phase.order).padStart(2, "0")}: ${phase.title}`
+                  : "Phase";
+              }}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent
+            align="start"
+            alignItemWithTrigger={false}
+            collisionPadding={8}
+            collisionAvoidance={{ side: "flip", align: "shift" }}
+            className="max-h-[min(70vh,480px)] w-max max-w-[calc(100vw-1rem)] min-w-[18rem]"
+          >
             <SelectItem value="all">All phases (1–18)</SelectItem>
             {dsaCurriculum.phases
               .filter((p) => p.order >= 1)
@@ -272,10 +291,12 @@ export function PracticeScreen() {
         </Select>
 
         <Select value={sortBy} onValueChange={(v) => v && setSortBy(v as SortKey)}>
-          <SelectTrigger aria-label="Sort problems">
-            <SelectValue placeholder="Sort by" />
+          <SelectTrigger aria-label="Sort problems" className="w-full">
+            <SelectValue placeholder="Sort by">
+              {(v: SortKey | null) => (v ? SORT_LABELS[v] : "Sort by")}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent align="start" alignItemWithTrigger={false}>
             <SelectItem value="id">Sort: #ID Order</SelectItem>
             <SelectItem value="difficulty">Sort: Difficulty</SelectItem>
             <SelectItem value="status">Sort: Status</SelectItem>
@@ -379,10 +400,7 @@ function ProblemTableAndCards({
               const prog = getProblemProgress(snapshot, problem.id);
               const solved = isProblemSolved(prog.status);
               return (
-                <tr
-                  key={problem.id}
-                  className="transition-colors hover:bg-raised"
-                >
+                <tr key={problem.id} className="transition-colors hover:bg-raised">
                   <td className="px-3 py-2.5 font-mono text-micro text-ink-subtle tabular-nums">
                     {problem.id}
                   </td>
