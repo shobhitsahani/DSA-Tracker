@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { handleRoute, jsonOk, readBody } from "@/lib/api";
+import { requireOwnerId } from "@/lib/auth/session";
 import { updateDSALessonProgress } from "@/lib/dsa/server";
 
 const updateLessonSchema = z.object({
@@ -16,8 +17,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   return handleRoute(async () => {
+    const ownerId = await requireOwnerId();
     const { id } = await context.params;
     const body = await readBody(request, updateLessonSchema);
-    return jsonOk(await updateDSALessonProgress(id, body));
+    return jsonOk(await updateDSALessonProgress(id, body, ownerId));
   });
 }

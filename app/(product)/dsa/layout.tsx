@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { DSAShell } from "@/components/dsa/dsa-shell";
 import { FirstPaintSkeleton } from "@/components/skeletons/first-paint";
+import { getSession } from "@/lib/auth/session";
 import { getDSASnapshot } from "@/lib/dsa/server";
 import { DSAStoreProvider } from "@/store/dsa-store";
 
@@ -16,10 +17,10 @@ export const metadata: Metadata = {
 };
 
 async function DSALayoutBoundary({ children }: { children: ReactNode }) {
-  const snapshot = await getDSASnapshot();
+  const [snapshot, session] = await Promise.all([getDSASnapshot(), getSession()]);
 
   return (
-    <DSAStoreProvider initialSnapshot={snapshot}>
+    <DSAStoreProvider initialSnapshot={snapshot} isAuthenticated={session !== null}>
       <DSAShell>{children}</DSAShell>
     </DSAStoreProvider>
   );

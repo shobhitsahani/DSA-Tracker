@@ -4,14 +4,15 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCreate, mockRunCode, mockFilesWrite, mockCommandsRun, mockKill } =
-  vi.hoisted(() => ({
+const { mockCreate, mockRunCode, mockFilesWrite, mockCommandsRun, mockKill } = vi.hoisted(
+  () => ({
     mockCreate: vi.fn(),
     mockRunCode: vi.fn(),
     mockFilesWrite: vi.fn(),
     mockCommandsRun: vi.fn(),
     mockKill: vi.fn(),
-  }));
+  }),
+);
 
 vi.mock("server-only", () => ({}));
 
@@ -274,57 +275,64 @@ describe("E2B Sandbox Executor, Scoring & Server Derivation", () => {
     process.env.DSA_STORE_PATH = join(dir, "dsa-store.json");
 
     try {
-      const { session } = await createDSAMockInterview({
-        durationMinutes: 45,
-        problemIds: [13, 14, 15],
-      });
+      const { session } = await createDSAMockInterview(
+        {
+          durationMinutes: 45,
+          problemIds: [13, 14, 15],
+        },
+        "test-user",
+      );
 
-      const completed = await completeDSAMockInterview(session.id, {
-        results: [
-          {
-            problemId: 13,
-            solved: true,
-            timeSpentMinutes: 10,
-            usedHint: false,
-            codeQualityScore: 5,
-            communicationScore: 5,
-            submittedCode: "",
-            testsPassed: 0,
-            testsTotal: 0,
-            runtimeMs: null,
-            timedOut: false,
-            sandboxVerified: false,
-          },
-          {
-            problemId: 14,
-            solved: true,
-            timeSpentMinutes: 10,
-            usedHint: false,
-            codeQualityScore: null,
-            communicationScore: null,
-            submittedCode: "def f(): pass",
-            testsPassed: 2,
-            testsTotal: 3,
-            runtimeMs: 30,
-            timedOut: false,
-            sandboxVerified: true,
-          },
-          {
-            problemId: 15,
-            solved: false,
-            timeSpentMinutes: 12,
-            usedHint: false,
-            codeQualityScore: null,
-            communicationScore: null,
-            submittedCode: "def g(): pass",
-            testsPassed: 5,
-            testsTotal: 5,
-            runtimeMs: 25,
-            timedOut: false,
-            sandboxVerified: true,
-          },
-        ],
-      });
+      const completed = await completeDSAMockInterview(
+        session.id,
+        {
+          results: [
+            {
+              problemId: 13,
+              solved: true,
+              timeSpentMinutes: 10,
+              usedHint: false,
+              codeQualityScore: 5,
+              communicationScore: 5,
+              submittedCode: "",
+              testsPassed: 0,
+              testsTotal: 0,
+              runtimeMs: null,
+              timedOut: false,
+              sandboxVerified: false,
+            },
+            {
+              problemId: 14,
+              solved: true,
+              timeSpentMinutes: 10,
+              usedHint: false,
+              codeQualityScore: null,
+              communicationScore: null,
+              submittedCode: "def f(): pass",
+              testsPassed: 2,
+              testsTotal: 3,
+              runtimeMs: 30,
+              timedOut: false,
+              sandboxVerified: true,
+            },
+            {
+              problemId: 15,
+              solved: false,
+              timeSpentMinutes: 12,
+              usedHint: false,
+              codeQualityScore: null,
+              communicationScore: null,
+              submittedCode: "def g(): pass",
+              testsPassed: 5,
+              testsTotal: 5,
+              runtimeMs: 25,
+              timedOut: false,
+              sandboxVerified: true,
+            },
+          ],
+        },
+        "test-user",
+      );
 
       expect(completed.session.results[0]?.solved).toBe(false);
       expect(completed.session.results[1]?.solved).toBe(false);
@@ -365,13 +373,10 @@ describe("E2B Sandbox Executor, Scoring & Server Derivation", () => {
       "typescript",
     );
     expect(tsResult.passedAll).toBe(true);
-    expect(mockRunCode).toHaveBeenCalledWith(
-      "const x: number = 3; console.log(x);",
-      {
-        language: "typescript",
-        timeoutMs: 5000,
-      },
-    );
+    expect(mockRunCode).toHaveBeenCalledWith("const x: number = 3; console.log(x);", {
+      language: "typescript",
+      timeoutMs: 5000,
+    });
     expect(mockKill).toHaveBeenCalledTimes(2);
   });
 
@@ -467,30 +472,37 @@ describe("E2B Sandbox Executor, Scoring & Server Derivation", () => {
     process.env.DSA_STORE_PATH = join(dir, "dsa-store.json");
 
     try {
-      const { session } = await createDSAMockInterview({
-        durationMinutes: 30,
-        problemIds: [13],
-      });
+      const { session } = await createDSAMockInterview(
+        {
+          durationMinutes: 30,
+          problemIds: [13],
+        },
+        "test-user",
+      );
 
-      const completed = await completeDSAMockInterview(session.id, {
-        results: [
-          {
-            problemId: 13,
-            solved: true,
-            timeSpentMinutes: 10,
-            usedHint: false,
-            codeQualityScore: null,
-            communicationScore: null,
-            submittedCode: "class Solution {}",
-            language: "cpp",
-            testsPassed: 4,
-            testsTotal: 4,
-            runtimeMs: 120,
-            timedOut: false,
-            sandboxVerified: true,
-          },
-        ],
-      });
+      const completed = await completeDSAMockInterview(
+        session.id,
+        {
+          results: [
+            {
+              problemId: 13,
+              solved: true,
+              timeSpentMinutes: 10,
+              usedHint: false,
+              codeQualityScore: null,
+              communicationScore: null,
+              submittedCode: "class Solution {}",
+              language: "cpp",
+              testsPassed: 4,
+              testsTotal: 4,
+              runtimeMs: 120,
+              timedOut: false,
+              sandboxVerified: true,
+            },
+          ],
+        },
+        "test-user",
+      );
 
       expect(completed.session.results[0]?.language).toBe("cpp");
     } finally {

@@ -1,15 +1,26 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
+import {
+  enqueueForStorePath,
+  getUserStorePath,
+  readJsonFileUnsafe,
+  writeJsonFileAtomicUnsafe,
+} from "@/lib/user-local-store";
 import {
   dsaSnapshotSchema,
   studyGoalSettingsSchema,
   type DSASnapshot,
 } from "@/types/dsa";
 
-export function getDefaultDSAStorePath(): string {
-  return process.env.DSA_STORE_PATH?.trim() || join(process.cwd(), ".data", "dsa-store.json");
+export function getDefaultDSAStorePath(ownerId?: string): string {
+  const override = process.env.DSA_STORE_PATH?.trim();
+  if (override) return override;
+  if (ownerId) return getUserStorePath(ownerId);
+  return join(process.cwd(), ".data", "dsa-store.json");
+}
+
+function isShardedUserPath(ownerId?: string): boolean {
+  return Boolean(ownerId && !process.env.DSA_STORE_PATH?.trim());
 }
 
 export function createEmptyDSASnapshot(now = new Date()): DSASnapshot {
@@ -25,82 +36,105 @@ export function createEmptyDSASnapshot(now = new Date()): DSASnapshot {
   };
 }
 
-const writeQueues = new Map<string, Promise<unknown>>();
-
-function enqueueForPath<T>(storePath: string, task: () => Promise<T>): Promise<T> {
-  const prev = writeQueues.get(storePath) ?? Promise.resolve();
-  const next = prev.then(task, task);
-  const settled = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  writeQueues.set(storePath, settled);
-  return next;
-}
-
-async function readSnapshotUnsafe(storePath: string): Promise<DSASnapshot> {
-  try {
-    const raw = await readFile(storePath, "utf8");
-    const parsed = JSON.parse(raw) as unknown;
-    const result = dsaSnapshotSchema.safeParse(parsed);
+async function readSnapshotUnsafe(
+  storePath: string,
+  sharded: boolean,
+): Promise<DSASnapshot> {
+  const raw = await readJsonFileUnsafe<Record<string, unknown>>(storePath);
+  if (sharded) {
+    if (raw.dsa === undefined) {
+      return createEmptyDSASnapshot();
+    }
+    const result = dsaSnapshotSchema.safeParse(raw.dsa);
     if (result.success) {
       return result.data;
     }
     throw new Error(`Invalid DSA store format at ${storePath}: ${result.error.message}`);
-  } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: string }).code === "ENOENT"
-    ) {
-      return createEmptyDSASnapshot();
-    }
-    throw error;
   }
+
+  if (Object.keys(raw).length === 0) {
+    return createEmptyDSASnapshot();
+  }
+  const result = dsaSnapshotSchema.safeParse(raw);
+  if (result.success) {
+    return result.data;
+  }
+  throw new Error(`Invalid DSA store format at ${storePath}: ${result.error.message}`);
 }
 
 async function writeSnapshotAtomicUnsafe(
   storePath: string,
   snapshot: DSASnapshot,
+  sharded: boolean,
 ): Promise<DSASnapshot> {
   const validated = dsaSnapshotSchema.parse({
     ...snapshot,
     updatedAt: new Date().toISOString(),
   });
-  const dir = dirname(storePath);
-  await mkdir(dir, { recursive: true });
-  const tempPath = `${storePath}.tmp-${process.pid}-${randomUUID()}`;
-  try {
-    await writeFile(tempPath, JSON.stringify(validated, null, 2), "utf8");
-    await rename(tempPath, storePath);
-  } catch (error) {
-    await rm(tempPath, { force: true }).catch(() => undefined);
-    throw error;
+  if (sharded) {
+    const existing = await readJsonFileUnsafe<Record<string, unknown>>(storePath);
+    await writeJsonFileAtomicUnsafe(storePath, {
+      ...existing,
+      dsa: validated,
+    });
+    return validated;
   }
+  await writeJsonFileAtomicUnsafe(storePath, validated);
   return validated;
 }
 
 export async function readLocalDSASnapshot(
   storePath = getDefaultDSAStorePath(),
 ): Promise<DSASnapshot> {
-  return enqueueForPath(storePath, () => readSnapshotUnsafe(storePath));
+  return enqueueForStorePath(storePath, () => readSnapshotUnsafe(storePath, false));
 }
 
 export async function writeLocalDSASnapshot(
   snapshot: DSASnapshot,
   storePath = getDefaultDSAStorePath(),
 ): Promise<DSASnapshot> {
-  return enqueueForPath(storePath, () => writeSnapshotAtomicUnsafe(storePath, snapshot));
+  return enqueueForStorePath(storePath, () =>
+    writeSnapshotAtomicUnsafe(storePath, snapshot, false),
+  );
 }
 
 export async function updateLocalDSASnapshot(
   updater: (current: DSASnapshot) => DSASnapshot | Promise<DSASnapshot>,
   storePath = getDefaultDSAStorePath(),
 ): Promise<DSASnapshot> {
-  return enqueueForPath(storePath, async () => {
-    const current = await readSnapshotUnsafe(storePath);
+  return enqueueForStorePath(storePath, async () => {
+    const current = await readSnapshotUnsafe(storePath, false);
     const next = await updater(current);
-    return writeSnapshotAtomicUnsafe(storePath, next);
+    return writeSnapshotAtomicUnsafe(storePath, next, false);
+  });
+}
+
+export async function readLocalDSASnapshotForUser(ownerId: string): Promise<DSASnapshot> {
+  const storePath = getDefaultDSAStorePath(ownerId);
+  const sharded = isShardedUserPath(ownerId);
+  return enqueueForStorePath(storePath, () => readSnapshotUnsafe(storePath, sharded));
+}
+
+export async function writeLocalDSASnapshotForUser(
+  ownerId: string,
+  snapshot: DSASnapshot,
+): Promise<DSASnapshot> {
+  const storePath = getDefaultDSAStorePath(ownerId);
+  const sharded = isShardedUserPath(ownerId);
+  return enqueueForStorePath(storePath, () =>
+    writeSnapshotAtomicUnsafe(storePath, snapshot, sharded),
+  );
+}
+
+export async function updateLocalDSASnapshotForUser(
+  ownerId: string,
+  updater: (current: DSASnapshot) => DSASnapshot | Promise<DSASnapshot>,
+): Promise<DSASnapshot> {
+  const storePath = getDefaultDSAStorePath(ownerId);
+  const sharded = isShardedUserPath(ownerId);
+  return enqueueForStorePath(storePath, async () => {
+    const current = await readSnapshotUnsafe(storePath, sharded);
+    const next = await updater(current);
+    return writeSnapshotAtomicUnsafe(storePath, next, sharded);
   });
 }

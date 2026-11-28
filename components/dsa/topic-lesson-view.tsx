@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { DSAVisualizer } from "@/components/dsa/visualizers";
 import { ProgressBar } from "@/components/progress-bar";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +70,9 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
   const badgeVariant = phaseBadgeVariant(phase.order);
 
   const [notesDraft, setNotesDraft] = useState(lessonProgress?.notes ?? "");
-  const [revealedAssessments, setRevealedAssessments] = useState<Record<string, boolean>>({});
+  const [revealedAssessments, setRevealedAssessments] = useState<Record<string, boolean>>(
+    {},
+  );
   const [copiedTemplate, setCopiedTemplate] = useState(false);
   const visitedRef = useRef<string | null>(null);
 
@@ -126,14 +129,19 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
     return items;
   }, [lesson.sections, phase.title]);
 
-  const checklistPercent = Math.round((completedSections.size / LESSON_SECTIONS.length) * 100);
+  const checklistPercent = Math.round(
+    (completedSections.size / LESSON_SECTIONS.length) * 100,
+  );
   const isBusy = pending !== null;
 
   const handleToggleComplete = async () => {
     try {
       await setLessonCompleted(lesson.id, phase.order, !isCompleted);
-      toast.success(!isCompleted ? "Lesson marked complete." : "Lesson marked incomplete.");
+      toast.success(
+        !isCompleted ? "Lesson marked complete." : "Lesson marked incomplete.",
+      );
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update lesson status.");
     }
   };
@@ -142,7 +150,10 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
     try {
       await toggleLessonSection(lesson.id, phase.order, sectionId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update section checklist.");
+      if (isAuthRequiredError(err)) return;
+      toast.error(
+        err instanceof Error ? err.message : "Failed to update section checklist.",
+      );
     }
   };
 
@@ -151,6 +162,7 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
       await saveLessonNotes(lesson.id, phase.order, notesDraft);
       toast.success("Lesson notes saved.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save lesson notes.");
     }
   };
@@ -261,11 +273,16 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
                       className="flex items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-micro text-ink-muted transition-colors hover:bg-raised hover:text-ink"
                     >
                       <span className="truncate">
-                        <span className="mr-1.5 font-mono text-ink-subtle">{sec.number}</span>
+                        <span className="mr-1.5 font-mono text-ink-subtle">
+                          {sec.number}
+                        </span>
                         {sec.title}
                       </span>
                       {checked ? (
-                        <CheckCircle2Icon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+                        <CheckCircle2Icon
+                          className="size-3.5 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
                       ) : null}
                     </a>
                   </li>
@@ -304,7 +321,7 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
             disabled={isBusy}
             onToggle={() => handleToggleSection("overview")}
           >
-            <p className="whitespace-pre-line text-body leading-relaxed text-ink-muted">
+            <p className="text-body leading-relaxed whitespace-pre-line text-ink-muted">
               {lesson.sections.overview}
             </p>
           </LessonSectionCard>
@@ -317,7 +334,10 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
             disabled={isBusy}
             onToggle={() => handleToggleSection("prerequisites")}
           >
-            <BulletList items={lesson.sections.prerequisites} emptyText="No prior prerequisites." />
+            <BulletList
+              items={lesson.sections.prerequisites}
+              emptyText="No prior prerequisites."
+            />
           </LessonSectionCard>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -363,7 +383,7 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
             disabled={isBusy}
             onToggle={() => handleToggleSection("visualWalkthrough")}
           >
-            <p className="whitespace-pre-line font-mono text-caption leading-relaxed text-ink-muted">
+            <p className="font-mono text-caption leading-relaxed whitespace-pre-line text-ink-muted">
               {lesson.sections.visualWalkthrough}
             </p>
           </LessonSectionCard>
@@ -377,7 +397,13 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
             onToggle={() => handleToggleSection("pythonTemplate")}
           >
             <div className="flex justify-end pb-2">
-              <Button type="button" variant="outline" size="sm" onClick={handleCopyTemplate} className="gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyTemplate}
+                className="gap-1.5"
+              >
                 <CopyIcon className="size-3.5" aria-hidden="true" />
                 {copiedTemplate ? "Copied" : "Copy template"}
               </Button>
@@ -397,8 +423,13 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
           >
             <div className="divide-y divide-hairline rounded-sm border border-hairline bg-canvas">
               {lesson.sections.templateAnnotations.map((item, idx) => (
-                <div key={idx} className="grid gap-2 p-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-                  <code className="font-mono text-micro text-track-accent">{item.line}</code>
+                <div
+                  key={idx}
+                  className="grid gap-2 p-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+                >
+                  <code className="font-mono text-micro text-track-accent">
+                    {item.line}
+                  </code>
                   <p className="text-caption text-ink-muted">{item.explanation}</p>
                 </div>
               ))}
@@ -446,7 +477,10 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
           >
             <div className="space-y-3">
               {lesson.sections.variants.map((variant, idx) => (
-                <div key={idx} className="rounded-sm border border-hairline bg-canvas p-4">
+                <div
+                  key={idx}
+                  className="rounded-sm border border-hairline bg-canvas p-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-display text-body font-semibold text-ink">
                       {variant.name}
@@ -460,7 +494,9 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
                       </Link>
                     ) : null}
                   </div>
-                  <p className="mt-1 text-caption text-ink-muted">{variant.description}</p>
+                  <p className="mt-1 text-caption text-ink-muted">
+                    {variant.description}
+                  </p>
                 </div>
               ))}
             </div>
@@ -487,7 +523,10 @@ export function TopicLessonView({ phase, topic }: TopicLessonViewProps) {
           >
             <div className="space-y-3">
               {lesson.sections.commonMistakes.map((item, idx) => (
-                <div key={idx} className="rounded-sm border border-hairline bg-canvas p-3.5">
+                <div
+                  key={idx}
+                  className="rounded-sm border border-hairline bg-canvas p-3.5"
+                >
                   <p className="font-sans text-caption font-medium text-danger">
                     Mistake: {item.mistake}
                   </p>
@@ -715,7 +754,9 @@ function LessonSectionCard({
             onCheckedChange={onToggle}
             aria-label={`Mark ${title} reviewed`}
           />
-          <span className="hidden sm:inline">{checked ? "Reviewed" : "Mark reviewed"}</span>
+          <span className="hidden sm:inline">
+            {checked ? "Reviewed" : "Mark reviewed"}
+          </span>
         </label>
       </div>
       {children}
@@ -736,7 +777,10 @@ function BulletList({
   return (
     <ul className="space-y-2">
       {items.map((item, idx) => (
-        <li key={idx} className="flex items-start gap-2.5 text-body leading-relaxed text-ink-muted">
+        <li
+          key={idx}
+          className="flex items-start gap-2.5 text-body leading-relaxed text-ink-muted"
+        >
           <span className="mt-2 size-1.5 shrink-0 rounded-full bg-track-accent" />
           <span>{item}</span>
         </li>

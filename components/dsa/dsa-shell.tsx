@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import { ProgressRing } from "@/components/progress-ring";
@@ -27,14 +28,54 @@ import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
 
 const DSA_NAV_ITEMS = [
-  { href: "/dsa/roadmap", label: "Roadmap", icon: MapIcon, matchPrefix: ["/dsa/roadmap", "/dsa/topics"] },
-  { href: "/dsa/practice", label: "Practice", icon: Code2Icon, matchPrefix: ["/dsa/practice"] },
-  { href: "/dsa/revision", label: "Revision", icon: RotateCcwIcon, matchPrefix: ["/dsa/revision"] },
-  { href: "/dsa/dashboard", label: "Dashboard", icon: LayoutDashboardIcon, matchPrefix: ["/dsa/dashboard"] },
-  { href: "/dsa/timeline", label: "Timeline", icon: CalendarRangeIcon, matchPrefix: ["/dsa/timeline"] },
-  { href: "/dsa/analytics", label: "Analytics", icon: BarChart3Icon, matchPrefix: ["/dsa/analytics"] },
-  { href: "/dsa/visualizers", label: "Visualizers", icon: CpuIcon, matchPrefix: ["/dsa/visualizers"] },
-  { href: "/dsa/settings", label: "Settings", icon: SettingsIcon, matchPrefix: ["/dsa/settings"] },
+  {
+    href: "/dsa/roadmap",
+    label: "Roadmap",
+    icon: MapIcon,
+    matchPrefix: ["/dsa/roadmap", "/dsa/topics"],
+  },
+  {
+    href: "/dsa/practice",
+    label: "Practice",
+    icon: Code2Icon,
+    matchPrefix: ["/dsa/practice"],
+  },
+  {
+    href: "/dsa/revision",
+    label: "Revision",
+    icon: RotateCcwIcon,
+    matchPrefix: ["/dsa/revision"],
+  },
+  {
+    href: "/dsa/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboardIcon,
+    matchPrefix: ["/dsa/dashboard"],
+  },
+  {
+    href: "/dsa/timeline",
+    label: "Timeline",
+    icon: CalendarRangeIcon,
+    matchPrefix: ["/dsa/timeline"],
+  },
+  {
+    href: "/dsa/analytics",
+    label: "Analytics",
+    icon: BarChart3Icon,
+    matchPrefix: ["/dsa/analytics"],
+  },
+  {
+    href: "/dsa/visualizers",
+    label: "Visualizers",
+    icon: CpuIcon,
+    matchPrefix: ["/dsa/visualizers"],
+  },
+  {
+    href: "/dsa/settings",
+    label: "Settings",
+    icon: SettingsIcon,
+    matchPrefix: ["/dsa/settings"],
+  },
 ] as const;
 
 const TRACK_LINKS = [
@@ -47,7 +88,9 @@ function isNavActive(pathname: string, item: (typeof DSA_NAV_ITEMS)[number]): bo
   if (item.href === "/dsa/roadmap" && pathname === "/dsa") {
     return true;
   }
-  return item.matchPrefix.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return item.matchPrefix.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 export function DSAShell({ children }: { children: ReactNode }) {
@@ -114,6 +157,8 @@ export function DSAShell({ children }: { children: ReactNode }) {
               })}
             </nav>
 
+            <AuthHeaderControls />
+
             <ThemePicker />
 
             <Tooltip>
@@ -140,10 +185,7 @@ export function DSAShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <nav
-          aria-label="DSA sections"
-          className="border-t border-hairline bg-panel/60"
-        >
+        <nav aria-label="DSA sections" className="border-t border-hairline bg-panel/60">
           <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 md:px-6 lg:px-10">
             {DSA_NAV_ITEMS.map((item) => {
               const active = isNavActive(pathname, item);
@@ -162,7 +204,10 @@ export function DSAShell({ children }: { children: ReactNode }) {
                 >
                   <Icon
                     aria-hidden="true"
-                    className={cn("size-3.5", active ? "text-track-accent" : "text-ink-subtle")}
+                    className={cn(
+                      "size-3.5",
+                      active ? "text-track-accent" : "text-ink-subtle",
+                    )}
                   />
                   <span>{item.label}</span>
                 </Link>

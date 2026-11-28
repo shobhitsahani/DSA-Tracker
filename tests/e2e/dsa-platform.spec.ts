@@ -9,6 +9,17 @@ async function open(page: Page, path: string) {
   await page.waitForLoadState("networkidle");
 }
 
+async function signInWithDevMagicLink(page: Page, email: string, nextPath: string) {
+  const response = await page.request.post("/api/auth/request-link", {
+    data: { email, next: nextPath },
+  });
+  expect(response.status()).toBe(200);
+  const body = (await response.json()) as { devMagicLink?: string };
+  expect(body.devMagicLink).toBeTruthy();
+  await page.goto(body.devMagicLink!);
+  await page.waitForLoadState("networkidle");
+}
+
 async function assertNoHorizontalOverflow(page: Page, label: string) {
   const overflow = await page.evaluate(() => {
     return document.documentElement.scrollWidth - window.innerWidth;
@@ -37,6 +48,11 @@ test.describe("DSA Platform E2E", () => {
   test("Section 19 full E2E journey: roadmap -> Phase 1 -> Arrays & Hashing -> Contains Duplicate -> Attempted -> Note -> Solved -> Revision -> Reload persists", async ({
     page,
   }) => {
+    await signInWithDevMagicLink(
+      page,
+      `dsa-e2e-journey-${Date.now()}@example.com`,
+      "/dsa",
+    );
     // 1. Open /dsa
     await open(page, "/dsa");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
@@ -143,6 +159,11 @@ test.describe("DSA Platform E2E", () => {
   test("Dashboard, Timeline, Analytics (readiness + mock interview), and Settings (export/import)", async ({
     page,
   }) => {
+    await signInWithDevMagicLink(
+      page,
+      `dsa-e2e-analytics-${Date.now()}@example.com`,
+      "/dsa/dashboard",
+    );
     // Dashboard
     await open(page, "/dsa/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

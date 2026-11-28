@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { CalendarIcon, CheckCircle2Icon, FlagIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { TickingNumber } from "@/components/ticking-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,10 @@ function subscribePrefs(listener: () => void): () => void {
 
 const STATUS_META: Record<
   DSATimelineStatus,
-  { label: string; variant: "default" | "phase-1" | "phase-2" | "phase-5" | "destructive" }
+  {
+    label: string;
+    variant: "default" | "phase-1" | "phase-2" | "phase-5" | "destructive";
+  }
 > = {
   unset: { label: "Start date unset", variant: "default" },
   not_started: { label: "Scheduled", variant: "phase-2" },
@@ -124,11 +128,7 @@ export function DSATimelineScreen() {
   const saveStudyGoals = useDSAStore((state) => state.saveStudyGoals);
   const pending = useDSAStore((state) => state.pending);
 
-  const prefs = useSyncExternalStore(
-    subscribePrefs,
-    readPrefs,
-    () => DEFAULT_PREFS,
-  );
+  const prefs = useSyncExternalStore(subscribePrefs, readPrefs, () => DEFAULT_PREFS);
 
   const [targetDateDraft, setTargetDateDraft] = useState(
     () => snapshot.settings.targetDate ?? "",
@@ -175,14 +175,8 @@ export function DSATimelineScreen() {
   }
 
   async function handleSaveGoals() {
-    const weeklyTarget = Math.max(
-      1,
-      Math.min(100, Number(weeklyTargetDraft) || 10),
-    );
-    const dailyMinutes = Math.max(
-      15,
-      Math.min(480, Math.round(prefs.dailyHours * 60)),
-    );
+    const weeklyTarget = Math.max(1, Math.min(100, Number(weeklyTargetDraft) || 10));
+    const dailyMinutes = Math.max(15, Math.min(480, Math.round(prefs.dailyHours * 60)));
     try {
       await saveStudyGoals({
         targetDate: targetDateDraft ? targetDateDraft : null,
@@ -191,6 +185,7 @@ export function DSATimelineScreen() {
       });
       toast.success("Timeline & study targets saved.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save targets.");
     }
   }
@@ -206,8 +201,8 @@ export function DSATimelineScreen() {
             16-week timeline<span className="text-phase-1">.</span>
           </h1>
           <p className="mt-4 max-w-2xl font-sans text-body-lg leading-relaxed text-ink-muted">
-            Dynamic weekly pacing across 19 phases and 180 problems. Default
-            baseline: 2h/day, 6 study days/week, 16 weeks.
+            Dynamic weekly pacing across 19 phases and 180 problems. Default baseline:
+            2h/day, 6 study days/week, 16 weeks.
           </p>
         </div>
         <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
@@ -269,7 +264,8 @@ export function DSATimelineScreen() {
             <TickingNumber value={missedWeeksCount} />
           </p>
           <p className="mt-2 font-mono text-micro text-ink-muted">
-            {projection.weeklyStudyHours}h study + {projection.weeklyRevisionHours}h rev/wk
+            {projection.weeklyStudyHours}h study + {projection.weeklyRevisionHours}h
+            rev/wk
           </p>
         </div>
       </section>
@@ -356,10 +352,7 @@ export function DSATimelineScreen() {
               onChange={(e) =>
                 savePrefs({
                   ...prefs,
-                  totalWeeks: Math.max(
-                    4,
-                    Math.min(52, Number(e.target.value) || 16),
-                  ),
+                  totalWeeks: Math.max(4, Math.min(52, Number(e.target.value) || 16)),
                 })
               }
               className="mt-1.5 font-mono"
@@ -430,8 +423,7 @@ export function DSATimelineScreen() {
           {projection.weeklyBreakdown.map((week) => {
             const isCurrent = projection.currentWeek === week.weekNumber;
             const isPast =
-              projection.currentWeek !== null &&
-              week.weekNumber < projection.currentWeek;
+              projection.currentWeek !== null && week.weekNumber < projection.currentWeek;
             const isMet =
               projection.actualProblemsSolved >= week.targetCumulativeProblems;
             const isMissed = isPast && !isMet;
@@ -441,7 +433,7 @@ export function DSATimelineScreen() {
                 key={week.weekNumber}
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-4 py-3.5",
-                  isCurrent && "bg-raised px-3 -mx-3 rounded-sm",
+                  isCurrent && "-mx-3 rounded-sm bg-raised px-3",
                 )}
               >
                 <div className="space-y-1">

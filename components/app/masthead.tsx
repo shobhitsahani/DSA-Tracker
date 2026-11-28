@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { TrackSwitcher } from "@/components/app/track-switcher";
 import { ThemePicker } from "@/components/theme/theme-picker";
@@ -81,6 +82,7 @@ export function Masthead() {
               ⌘K
             </span>
           </Button>
+          <AuthHeaderControls />
           <ThemePicker />
           <Tooltip>
             <TooltipTrigger

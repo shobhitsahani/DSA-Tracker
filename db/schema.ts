@@ -412,3 +412,47 @@ export type DsaLessonProgressRow = typeof dsaLessonProgress.$inferSelect;
 export type DsaDailyActivityRow = typeof dsaDailyActivity.$inferSelect;
 export type DsaStudyGoalsRow = typeof dsaStudyGoals.$inferSelect;
 export type DsaMockInterviewRow = typeof dsaMockInterviews.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Auth Tables (Magic Link + Sessions)
+// ---------------------------------------------------------------------------
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("sessions_user_idx").on(table.userId),
+    index("sessions_expires_idx").on(table.expiresAt),
+  ],
+);
+
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    nextPath: text("next_path").notNull().default("/dsa"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("auth_tokens_email_created_idx").on(table.email, table.createdAt)],
+);
+
+export type UserRow = typeof users.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
+export type AuthTokenRow = typeof authTokens.$inferSelect;

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -78,9 +79,7 @@ export function ProblemDetailDrawer({
 
   const recentAttempts = useMemo(() => {
     if (!problem) return [];
-    return snapshot.problemAttempts
-      .filter((a) => a.problemId === problem.id)
-      .slice(0, 8);
+    return snapshot.problemAttempts.filter((a) => a.problemId === problem.id).slice(0, 8);
   }, [problem, snapshot.problemAttempts]);
 
   if (!problem || !progress) return null;
@@ -92,8 +91,11 @@ export function ProblemDetailDrawer({
     if (!nextStatus) return;
     try {
       await updateProblemMeta(problem.id, { status: nextStatus as ProblemStatus });
-      toast.success(`Status updated to ${PROBLEM_STATUS_LABELS[nextStatus as ProblemStatus]}.`);
+      toast.success(
+        `Status updated to ${PROBLEM_STATUS_LABELS[nextStatus as ProblemStatus]}.`,
+      );
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update status.");
     }
   };
@@ -103,6 +105,7 @@ export function ProblemDetailDrawer({
       await updateProblemMeta(problem.id, { bookmarked: !progress.bookmarked });
       toast.success(!progress.bookmarked ? "Problem bookmarked." : "Bookmark removed.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to update bookmark.");
     }
   };
@@ -115,6 +118,7 @@ export function ProblemDetailDrawer({
       });
       toast.success("Notes and snippet saved.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save notes.");
     }
   };
@@ -135,6 +139,7 @@ export function ProblemDetailDrawer({
       setAttemptNotes("");
       toast.success("Attempt logged.");
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to log attempt.");
     }
   };
@@ -166,7 +171,9 @@ export function ProblemDetailDrawer({
                 <BookmarkIcon
                   className={cn(
                     "size-4",
-                    progress.bookmarked ? "fill-track-accent text-track-accent" : "text-ink-subtle",
+                    progress.bookmarked
+                      ? "fill-track-accent text-track-accent"
+                      : "text-ink-subtle",
                   )}
                   aria-hidden="true"
                 />
@@ -191,7 +198,8 @@ export function ProblemDetailDrawer({
               #{problem.id} {problem.title}
             </SheetTitle>
             <SheetDescription>
-              {phase?.title} · Optimal {problem.optimalTime} time · {problem.optimalSpace} space
+              {phase?.title} · Optimal {problem.optimalTime} time · {problem.optimalSpace}{" "}
+              space
             </SheetDescription>
           </SheetHeader>
 
@@ -206,11 +214,13 @@ export function ProblemDetailDrawer({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(PROBLEM_STATUS_LABELS) as ProblemStatus[]).map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {PROBLEM_STATUS_LABELS[status]}
-                    </SelectItem>
-                  ))}
+                  {(Object.keys(PROBLEM_STATUS_LABELS) as ProblemStatus[]).map(
+                    (status) => (
+                      <SelectItem key={status} value={status}>
+                        {PROBLEM_STATUS_LABELS[status]}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -247,7 +257,10 @@ export function ProblemDetailDrawer({
             </h3>
             <ol className="mt-2 space-y-2">
               {problem.approachSteps.map((step, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-caption text-ink-muted">
+                <li
+                  key={idx}
+                  className="flex items-start gap-2.5 text-caption text-ink-muted"
+                >
                   <span className="font-mono text-micro text-ink-subtle tabular-nums">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
@@ -402,7 +415,11 @@ export function ProblemDetailDrawer({
                 {recentAttempts.map((attempt) => (
                   <li key={attempt.id} className="space-y-1 px-3.5 py-2.5">
                     <div className="flex items-center justify-between gap-2 font-mono text-micro">
-                      <span className={attempt.passedAllTests ? "text-success" : "text-warning"}>
+                      <span
+                        className={
+                          attempt.passedAllTests ? "text-success" : "text-warning"
+                        }
+                      >
                         {attempt.passedAllTests ? "Passed" : "Failed"} ·{" "}
                         {PROBLEM_STATUS_LABELS[attempt.statusAfter]}
                       </span>

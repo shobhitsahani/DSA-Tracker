@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { handleRoute, jsonOk, readBody } from "@/lib/api";
+import { requireOwnerId } from "@/lib/auth/session";
 import { completeDSAMockInterview, createDSAMockInterview } from "@/lib/dsa/server";
 import { mockInterviewResultSchema } from "@/types/dsa";
 
@@ -21,21 +22,29 @@ const mockInterviewActionSchema = z.discriminatedUnion("action", [
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
+    const ownerId = await requireOwnerId();
     const body = await readBody(request, mockInterviewActionSchema);
     if (body.action === "start") {
       return jsonOk(
-        await createDSAMockInterview({
-          durationMinutes: body.durationMinutes,
-          problemIds: body.problemIds,
-          notes: body.notes,
-        }),
+        await createDSAMockInterview(
+          {
+            durationMinutes: body.durationMinutes,
+            problemIds: body.problemIds,
+            notes: body.notes,
+          },
+          ownerId,
+        ),
       );
     }
     return jsonOk(
-      await completeDSAMockInterview(body.sessionId, {
-        results: body.results,
-        notes: body.notes,
-      }),
+      await completeDSAMockInterview(
+        body.sessionId,
+        {
+          results: body.results,
+          notes: body.notes,
+        },
+        ownerId,
+      ),
     );
   });
 }

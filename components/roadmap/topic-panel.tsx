@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { EstimatedBadge } from "@/components/estimated-badge";
 import { ProgressRing } from "@/components/progress-ring";
 import { Badge } from "@/components/ui/badge";
@@ -172,6 +173,7 @@ export function TopicPanel() {
                         onCheckedChange={(checked) => {
                           void toggleSubtopic(subtopic.id, checked).catch(
                             (error: unknown) => {
+                              if (isAuthRequiredError(error)) return;
                               toast.error("Could not update the checklist.", {
                                 description:
                                   error instanceof Error ? error.message : "Try again.",
@@ -282,6 +284,7 @@ function PrerequisitePanel({ topic, disabled }: { topic: Topic; disabled: boolea
           : "Marked as already known in this track.",
       );
     } catch (error) {
+      if (isAuthRequiredError(error)) return;
       toast.error("Could not update the prerequisite.", {
         description: error instanceof Error ? error.message : "Try again.",
       });
@@ -344,6 +347,7 @@ function NotesEditor({ topic, disabled }: { topic: Topic; disabled: boolean }) {
       await saveNotes(topic.id, notes);
       toast.success("Notes saved.");
     } catch (error) {
+      if (isAuthRequiredError(error)) return;
       toast.error("Could not save notes.", {
         description: error instanceof Error ? error.message : "Try again.",
       });

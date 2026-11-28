@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { handleRoute, jsonOk, readBody } from "@/lib/api";
+import { requireOwnerId } from "@/lib/auth/session";
 import { logDSARevisionAttempt } from "@/lib/dsa/server";
 import { revisionOutcomeSchema } from "@/types/dsa";
 
@@ -14,7 +15,8 @@ const createRevisionSchema = z.object({
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
+    const ownerId = await requireOwnerId();
     const body = await readBody(request, createRevisionSchema);
-    return jsonOk(await logDSARevisionAttempt(body));
+    return jsonOk(await logDSARevisionAttempt(body, ownerId));
   });
 }

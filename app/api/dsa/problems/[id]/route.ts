@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { handleRoute, jsonOk, readBody } from "@/lib/api";
+import { requireOwnerId } from "@/lib/auth/session";
 import { updateDSAProblemMeta } from "@/lib/dsa/server";
 import { RoadmapError } from "@/lib/errors";
 import { problemStatusSchema } from "@/types/dsa";
@@ -17,12 +18,13 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   return handleRoute(async () => {
+    const ownerId = await requireOwnerId();
     const { id } = await context.params;
     const problemId = Number(id);
     if (!Number.isInteger(problemId) || problemId < 1 || problemId > 180) {
       throw new RoadmapError("Invalid problem ID.", 400, "INVALID_PROBLEM_ID");
     }
     const body = await readBody(request, updateProblemMetaSchema);
-    return jsonOk(await updateDSAProblemMeta(problemId, body));
+    return jsonOk(await updateDSAProblemMeta(problemId, body, ownerId));
   });
 }

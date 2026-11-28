@@ -18,6 +18,7 @@ import {
 import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
+import { isAuthRequiredError, useAuth } from "@/components/auth/auth-provider";
 import {
   SANDBOX_LANGUAGE_LABELS,
   SandboxCodeEditor,
@@ -81,6 +82,7 @@ type ExecutionState = {
 };
 
 export function MockInterviewPanel() {
+  const auth = useAuth();
   const snapshot = useDSAStore((state) => state.snapshot);
   const startMockInterview = useDSAStore((state) => state.startMockInterview);
   const completeMockInterview = useDSAStore((state) => state.completeMockInterview);
@@ -200,6 +202,7 @@ export function MockInterviewPanel() {
       setSecondsLeft(duration * 60);
       setTimerPaused(false);
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to start mock interview.");
     }
   }
@@ -215,6 +218,7 @@ export function MockInterviewPanel() {
   }
 
   async function handleExecuteSandbox(execMode: SandboxExecuteMode) {
+    if (!auth.requireAuth()) return;
     if (!activeSession || activeProblemId === null) return;
     const activeLang = languageByProblem[activeProblemId] ?? "python";
     const code = (
@@ -364,6 +368,7 @@ export function MockInterviewPanel() {
         `Mock interview saved (${Math.round(completed.overallScore ?? 0)}%).`,
       );
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(
         err instanceof Error ? err.message : "Failed to complete mock interview.",
       );

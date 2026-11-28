@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { DownloadIcon, FolderInputIcon, RotateCcwIcon } from "lucide-react";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -23,6 +24,7 @@ const inputClass =
   "absolute size-px overflow-hidden whitespace-nowrap opacity-0 [clip-path:inset(50%)]";
 
 export function DataSection() {
+  const { requireAuth } = useAuth();
   const snapshot = useRoadmapStore((state) => state.snapshot);
   const replaceSnapshot = useRoadmapStore((state) => state.replaceSnapshot);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,7 +63,10 @@ export function DataSection() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => inputRef.current?.click()}
+            onClick={() => {
+              if (!requireAuth()) return;
+              inputRef.current?.click();
+            }}
           >
             <FolderInputIcon data-icon="inline-start" aria-hidden="true" />
             Import JSON
@@ -104,6 +109,7 @@ export function DataSection() {
                 <AlertDialogAction
                   variant="destructive"
                   onClick={() => {
+                    if (!requireAuth()) return;
                     void resetAllProgress(snapshot, replaceSnapshot);
                   }}
                 >

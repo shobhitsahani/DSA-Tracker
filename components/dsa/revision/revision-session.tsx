@@ -13,13 +13,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { isAuthRequiredError } from "@/components/auth/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  computeNextRevisionSchedule,
-  type RevisionQueueItem,
-} from "@/lib/dsa/revision";
+import { computeNextRevisionSchedule, type RevisionQueueItem } from "@/lib/dsa/revision";
 import { phaseBadgeVariant } from "@/lib/phase-color";
 import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
@@ -63,11 +61,7 @@ const OUTCOME_META: ReadonlyArray<{
   },
 ];
 
-export function RevisionSession({
-  items,
-  intervals,
-  onClose,
-}: RevisionSessionProps) {
+export function RevisionSession({ items, intervals, onClose }: RevisionSessionProps) {
   const logRevision = useDSAStore((state) => state.logRevision);
   const pending = useDSAStore((state) => state.pending);
 
@@ -137,6 +131,7 @@ export function RevisionSession({
       setNotes("");
       setElapsedSeconds(0);
     } catch (err) {
+      if (isAuthRequiredError(err)) return;
       toast.error(err instanceof Error ? err.message : "Failed to save revision.");
     }
   }
@@ -215,9 +210,7 @@ export function RevisionSession({
                 <Badge variant="outline">{current.problem.difficulty}</Badge>
                 <Badge variant="secondary">{current.problem.pattern}</Badge>
                 {current.daysOverdue > 0 && (
-                  <Badge variant="destructive">
-                    {current.daysOverdue}d overdue
-                  </Badge>
+                  <Badge variant="destructive">{current.daysOverdue}d overdue</Badge>
                 )}
               </div>
               <h3 className="mt-3 font-display text-title-sm font-semibold tracking-[-0.02em] text-ink">
@@ -302,7 +295,7 @@ export function RevisionSession({
                     <p className="font-mono text-micro text-ink-subtle uppercase">
                       Your saved notes
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap font-sans text-body text-ink-muted">
+                    <p className="mt-1 font-sans text-body whitespace-pre-wrap text-ink-muted">
                       {current.progress.personalNotes}
                     </p>
                   </div>
@@ -310,8 +303,8 @@ export function RevisionSession({
               </div>
             ) : (
               <p className="mt-3 font-sans text-body text-ink-muted">
-                Recall the core invariant, data structure, and time/space complexity before
-                revealing the solution insight.
+                Recall the core invariant, data structure, and time/space complexity
+                before revealing the solution insight.
               </p>
             )}
           </div>

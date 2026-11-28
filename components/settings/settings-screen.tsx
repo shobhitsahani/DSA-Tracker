@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ChangeEvent } from "react";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import { SHORTCUTS } from "@/components/command/shortcuts-dialog";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import { useThreeStore } from "@/store/three-store";
 import { useUiStore } from "@/store/ui-store";
 
 export function SettingsScreen() {
+  const { requireAuth } = useAuth();
   const snapshot = useRoadmapStore((state) => state.snapshot);
   const replaceSnapshot = useRoadmapStore((state) => state.replaceSnapshot);
   const pending = useRoadmapStore((state) => state.pending);
@@ -35,9 +37,10 @@ export function SettingsScreen() {
 
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file) return;
-    void importProgressFile(file, snapshot, replaceSnapshot);
     event.target.value = "";
+    if (!file) return;
+    if (!requireAuth()) return;
+    void importProgressFile(file, snapshot, replaceSnapshot);
   }
 
   return (
@@ -245,7 +248,10 @@ export function SettingsScreen() {
               variant="destructive"
               size="sm"
               disabled={pending !== null}
-              onClick={() => void resetAllProgress(snapshot, replaceSnapshot)}
+              onClick={() => {
+                if (!requireAuth()) return;
+                void resetAllProgress(snapshot, replaceSnapshot);
+              }}
             >
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
               Reset progress
