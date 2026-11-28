@@ -65,9 +65,7 @@ export function DSASettingsScreen() {
   const [dailyMinutesTarget, setDailyMinutesTarget] = useState(() =>
     String(snapshot.settings.dailyMinutesTarget),
   );
-  const [targetDate, setTargetDate] = useState(
-    () => snapshot.settings.targetDate ?? "",
-  );
+  const [targetDate, setTargetDate] = useState(() => snapshot.settings.targetDate ?? "");
   const [interviewFocus, setInterviewFocus] = useState<
     StudyGoalSettings["interviewFocus"]
   >(() => snapshot.settings.interviewFocus);
@@ -80,18 +78,12 @@ export function DSASettingsScreen() {
   async function handleSaveGoals() {
     try {
       await saveStudyGoals({
-        dailyProblemTarget: Math.max(
-          1,
-          Math.min(20, Number(dailyProblemTarget) || 2),
-        ),
+        dailyProblemTarget: Math.max(1, Math.min(20, Number(dailyProblemTarget) || 2)),
         weeklyProblemTarget: Math.max(
           1,
           Math.min(100, Number(weeklyProblemTarget) || 10),
         ),
-        dailyMinutesTarget: Math.max(
-          15,
-          Math.min(480, Number(dailyMinutesTarget) || 60),
-        ),
+        dailyMinutesTarget: Math.max(15, Math.min(480, Number(dailyMinutesTarget) || 60)),
         targetDate: targetDate ? targetDate : null,
         interviewFocus,
         preferredLanguage,
@@ -177,8 +169,8 @@ export function DSASettingsScreen() {
           Settings<span className="text-phase-1">.</span>
         </h1>
         <p className="mt-4 max-w-2xl font-sans text-body-lg leading-relaxed text-ink-muted">
-          Configure study targets, spaced repetition intervals, and strict JSON
-          backups with undo recovery.
+          Configure study targets, spaced repetition intervals, and strict JSON backups
+          with undo recovery.
         </p>
       </header>
 
@@ -272,13 +264,11 @@ export function DSASettingsScreen() {
                 value={interviewFocus}
                 onValueChange={(val) => {
                   if (val) {
-                    setInterviewFocus(
-                      val as StudyGoalSettings["interviewFocus"],
-                    );
+                    setInterviewFocus(val as StudyGoalSettings["interviewFocus"]);
                   }
                 }}
               >
-                <SelectTrigger className="mt-1.5 w-full">
+                <SelectTrigger aria-label="Interview focus" className="mt-1.5 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -298,13 +288,11 @@ export function DSASettingsScreen() {
                 value={preferredLanguage}
                 onValueChange={(val) => {
                   if (val) {
-                    setPreferredLanguage(
-                      val as StudyGoalSettings["preferredLanguage"],
-                    );
+                    setPreferredLanguage(val as StudyGoalSettings["preferredLanguage"]);
                   }
                 }}
               >
-                <SelectTrigger className="mt-1.5 w-full">
+                <SelectTrigger aria-label="Preferred language" className="mt-1.5 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -384,10 +372,9 @@ export function DSASettingsScreen() {
 
         <div className="space-y-4 rounded-sm border border-hairline bg-panel p-5">
           <p className="font-mono text-micro tracking-[0.1em] text-ink-subtle uppercase">
-            Format dsa-tracker-backup · v1 · {dsaCurriculum.phases.length} phases
-            · {dsaCurriculum.problems.length} problems ·{" "}
-            {snapshot.problemAttempts.length} attempts ·{" "}
-            {snapshot.revisionAttempts.length} reviews
+            Format dsa-tracker-backup · v1 · {dsaCurriculum.phases.length} phases ·{" "}
+            {dsaCurriculum.problems.length} problems · {snapshot.problemAttempts.length}{" "}
+            attempts · {snapshot.revisionAttempts.length} reviews
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -463,9 +450,9 @@ export function DSASettingsScreen() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Reset all DSA progress?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Clears all problem statuses, attempts, revision history,
-                    lesson progress, and mock interviews. You can immediately
-                    undo right after resetting.
+                    Clears all problem statuses, attempts, revision history, lesson
+                    progress, and mock interviews. You can immediately undo right after
+                    resetting.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

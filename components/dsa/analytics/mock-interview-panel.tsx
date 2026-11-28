@@ -22,12 +22,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -66,9 +61,7 @@ const MODE_LABELS: Record<MockInterviewMode, string> = {
 export function MockInterviewPanel() {
   const snapshot = useDSAStore((state) => state.snapshot);
   const startMockInterview = useDSAStore((state) => state.startMockInterview);
-  const completeMockInterview = useDSAStore(
-    (state) => state.completeMockInterview,
-  );
+  const completeMockInterview = useDSAStore((state) => state.completeMockInterview);
   const pending = useDSAStore((state) => state.pending);
 
   const [duration, setDuration] = useState<MockInterviewDuration>(45);
@@ -77,16 +70,12 @@ export function MockInterviewPanel() {
   const [difficulty, setDifficulty] = useState<DSADifficulty>("Medium");
   const [excludeSolved, setExcludeSolved] = useState(true);
 
-  const [activeSession, setActiveSession] =
-    useState<MockInterviewSession | null>(null);
+  const [activeSession, setActiveSession] = useState<MockInterviewSession | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [timerPaused, setTimerPaused] = useState(false);
-  const [results, setResults] = useState<Record<number, MockInterviewResult>>(
-    {},
-  );
+  const [results, setResults] = useState<Record<number, MockInterviewResult>>({});
   const [sessionNotes, setSessionNotes] = useState("");
-  const [lastCompleted, setLastCompleted] =
-    useState<MockInterviewSession | null>(null);
+  const [lastCompleted, setLastCompleted] = useState<MockInterviewSession | null>(null);
 
   useEffect(() => {
     if (!activeSession || timerPaused || secondsLeft <= 0) return;
@@ -122,10 +111,7 @@ export function MockInterviewPanel() {
         problemIds: picked.map((p) => p.id),
       });
       const initialResults: Record<number, MockInterviewResult> = {};
-      const defaultPerProblem = Math.max(
-        5,
-        Math.round(duration / picked.length),
-      );
+      const defaultPerProblem = Math.max(5, Math.round(duration / picked.length));
       for (const problem of picked) {
         initialResults[problem.id] = {
           problemId: problem.id,
@@ -143,9 +129,7 @@ export function MockInterviewPanel() {
       setSecondsLeft(duration * 60);
       setTimerPaused(false);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to start mock interview.",
-      );
+      toast.error(err instanceof Error ? err.message : "Failed to start mock interview.");
     }
   }
 
@@ -175,9 +159,7 @@ export function MockInterviewPanel() {
     () =>
       snapshot.mockInterviews
         .filter((m) => m.completedAt !== null && m.overallScore !== null)
-        .sort((a, b) =>
-          (a.completedAt ?? "").localeCompare(b.completedAt ?? ""),
-        ),
+        .sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? "")),
     [snapshot.mockInterviews],
   );
 
@@ -204,8 +186,8 @@ export function MockInterviewPanel() {
           Timed interview simulator
         </h2>
         <p className="mt-1 font-sans text-body text-ink-muted">
-          Generate 30m (1 problem), 45m (2 problems), or 60m (3 problems) sets
-          and record code quality & communication scores.
+          Generate 30m (1 problem), 45m (2 problems), or 60m (3 problems) sets and record
+          code quality & communication scores.
         </p>
       </div>
 
@@ -215,8 +197,8 @@ export function MockInterviewPanel() {
             <div className="flex items-center gap-2">
               <Badge variant="phase-1">Live mock</Badge>
               <span className="font-mono text-micro text-ink-subtle uppercase">
-                {activeSession.durationMinutes} min ·{" "}
-                {activeSession.problemIds.length} problems
+                {activeSession.durationMinutes} min · {activeSession.problemIds.length}{" "}
+                problems
               </span>
             </div>
 
@@ -288,9 +270,7 @@ export function MockInterviewPanel() {
                       href={problem.url}
                       target="_blank"
                       rel="noreferrer"
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "sm" }),
-                      )}
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                     >
                       Solve
                       <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
@@ -338,10 +318,7 @@ export function MockInterviewPanel() {
                             ...prev,
                             [problemId]: {
                               ...res,
-                              timeSpentMinutes: Math.max(
-                                0,
-                                Number(e.target.value) || 0,
-                              ),
+                              timeSpentMinutes: Math.max(0, Number(e.target.value) || 0),
                             },
                           }))
                         }
@@ -455,16 +432,14 @@ export function MockInterviewPanel() {
             </div>
 
             <div>
-              <span className="font-mono text-micro text-ink-subtle uppercase">
-                Mode
-              </span>
+              <span className="font-mono text-micro text-ink-subtle uppercase">Mode</span>
               <Select
                 value={mode}
                 onValueChange={(val) => {
                   if (val) setMode(val as MockInterviewMode);
                 }}
               >
-                <SelectTrigger className="mt-1.5 w-full">
+                <SelectTrigger aria-label="Mock interview mode" className="mt-1.5 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -488,7 +463,10 @@ export function MockInterviewPanel() {
                     if (val) setPhaseOrder(Number(val));
                   }}
                 >
-                  <SelectTrigger className="mt-1.5 w-full">
+                  <SelectTrigger
+                    aria-label="Mock interview mode"
+                    className="mt-1.5 w-full"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -515,7 +493,10 @@ export function MockInterviewPanel() {
                     if (val) setDifficulty(val as DSADifficulty);
                   }}
                 >
-                  <SelectTrigger className="mt-1.5 w-full">
+                  <SelectTrigger
+                    aria-label="Mock interview mode"
+                    className="mt-1.5 w-full"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -531,9 +512,7 @@ export function MockInterviewPanel() {
               <label className="flex items-center gap-2 font-mono text-micro text-ink">
                 <Checkbox
                   checked={excludeSolved}
-                  onCheckedChange={(checked) =>
-                    setExcludeSolved(Boolean(checked))
-                  }
+                  onCheckedChange={(checked) => setExcludeSolved(Boolean(checked))}
                 />
                 Prefer unsolved problems
               </label>
@@ -647,11 +626,7 @@ export function MockInterviewPanel() {
                         {(m.completedAt ?? m.startedAt).slice(0, 10)}
                       </p>
                     </div>
-                    <Badge
-                      variant={
-                        (m.overallScore ?? 0) >= 70 ? "phase-1" : "outline"
-                      }
-                    >
+                    <Badge variant={(m.overallScore ?? 0) >= 70 ? "phase-1" : "outline"}>
                       {Math.round(m.overallScore ?? 0)}%
                     </Badge>
                   </li>

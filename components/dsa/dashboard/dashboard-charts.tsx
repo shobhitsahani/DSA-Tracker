@@ -18,12 +18,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import {
   calculatePhaseProgress,
   calculateProblemProgress,
@@ -160,10 +155,7 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
           snapshot,
         );
         return {
-          topic:
-            topic.title.length > 18
-              ? `${topic.title.slice(0, 16)}…`
-              : topic.title,
+          topic: topic.title.length > 18 ? `${topic.title.slice(0, 16)}…` : topic.title,
           percent: Math.round(summary.percent),
           solved: summary.problemsSolved,
         };
@@ -191,8 +183,8 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
   }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="rounded-sm border border-hairline bg-panel p-5">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Solved over time
         </h3>
@@ -219,7 +211,7 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
         </div>
       </div>
 
-      <div className="rounded-sm border border-hairline bg-panel p-5">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Weekly activity
         </h3>
@@ -233,16 +225,31 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
                 <XAxis dataKey="week" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} width={32} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="solved" stackId="a" fill="var(--phase-1)" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="revisions" stackId="a" fill="var(--phase-2)" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="lessons" stackId="a" fill="var(--phase-3)" radius={[2, 2, 0, 0]} />
+                <Bar
+                  dataKey="solved"
+                  stackId="a"
+                  fill="var(--phase-1)"
+                  radius={[0, 0, 0, 0]}
+                />
+                <Bar
+                  dataKey="revisions"
+                  stackId="a"
+                  fill="var(--phase-2)"
+                  radius={[0, 0, 0, 0]}
+                />
+                <Bar
+                  dataKey="lessons"
+                  stackId="a"
+                  fill="var(--phase-3)"
+                  radius={[2, 2, 0, 0]}
+                />
               </BarChart>
             </ChartContainer>
           )}
         </div>
       </div>
 
-      <div className="rounded-sm border border-hairline bg-panel p-5">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Difficulty distribution
         </h3>
@@ -254,13 +261,18 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
               <YAxis tickLine={false} axisLine={false} width={32} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="solved" stackId="d" fill="var(--phase-1)" />
-              <Bar dataKey="remaining" stackId="d" fill="var(--border-strong)" radius={[2, 2, 0, 0]} />
+              <Bar
+                dataKey="remaining"
+                stackId="d"
+                fill="var(--border-strong)"
+                radius={[2, 2, 0, 0]}
+              />
             </BarChart>
           </ChartContainer>
         </div>
       </div>
 
-      <div className="rounded-sm border border-hairline bg-panel p-5">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Learning hours
         </h3>
@@ -281,7 +293,7 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
         </div>
       </div>
 
-      <div className="rounded-sm border border-hairline bg-panel p-5 lg:col-span-2">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5 lg:col-span-2">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Phase completion (19 phases)
         </h3>
@@ -306,7 +318,7 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
         </div>
       </div>
 
-      <div className="rounded-sm border border-hairline bg-panel p-5">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Topic completion
         </h3>
@@ -317,7 +329,12 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
             <ChartContainer config={topicConfig} className="h-[220px] w-full">
               <BarChart data={topicData} layout="vertical">
                 <CartesianGrid horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} />
+                <XAxis
+                  type="number"
+                  domain={[0, 100]}
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <YAxis
                   dataKey="topic"
                   type="category"
@@ -333,7 +350,7 @@ export function DSADashboardCharts({ curriculum, snapshot }: DashboardChartsProp
         </div>
       </div>
 
-      <div className="rounded-sm border border-hairline bg-panel p-5">
+      <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
         <h3 className="font-mono text-caption tracking-[0.12em] text-ink uppercase">
           Revision performance
         </h3>

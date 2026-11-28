@@ -16,10 +16,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { dsaCurriculum } from "@/content/dsa";
-import {
-  calculateDSAReadiness,
-  type DSAReadinessReport,
-} from "@/lib/dsa/readiness";
+import { calculateDSAReadiness, type DSAReadinessReport } from "@/lib/dsa/readiness";
 import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
 
@@ -91,8 +88,8 @@ export function DSAAnalyticsScreen() {
             Interview readiness<span className="text-phase-1">.</span>
           </h1>
           <p className="mt-4 max-w-2xl font-sans text-body-lg leading-relaxed text-ink-muted">
-            Weighted readiness across 13 DSA categories, 7 interview milestones,
-            weak-area diagnostics, and timed mock interviews.
+            Weighted readiness across 13 DSA categories, 7 interview milestones, weak-area
+            diagnostics, and timed mock interviews.
           </p>
         </div>
         <Badge variant={bandMeta.variant}>{bandMeta.label}</Badge>
@@ -132,8 +129,8 @@ export function DSAAnalyticsScreen() {
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-sm border border-hairline bg-panel p-5">
+      <section className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 rounded-sm border border-hairline bg-panel p-5">
           <h2 className="font-mono text-caption tracking-[0.14em] text-ink uppercase">
             13-category readiness
           </h2>
@@ -141,7 +138,12 @@ export function DSAAnalyticsScreen() {
             <ChartContainer config={categoryConfig} className="h-[340px] w-full">
               <BarChart data={categoryChartData} layout="vertical">
                 <CartesianGrid horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} />
+                <XAxis
+                  type="number"
+                  domain={[0, 100]}
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <YAxis
                   dataKey="name"
                   type="category"
@@ -160,7 +162,7 @@ export function DSAAnalyticsScreen() {
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div className="rounded-sm border border-hairline bg-panel p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-mono text-caption tracking-[0.14em] text-ink uppercase">
@@ -189,9 +191,7 @@ export function DSAAnalyticsScreen() {
                         className="size-4 shrink-0 text-phase-4"
                         aria-hidden="true"
                       />
-                      <span className="font-sans text-body text-ink">
-                        {area.label}
-                      </span>
+                      <span className="font-sans text-body text-ink">{area.label}</span>
                     </div>
                     <span className="font-mono text-micro text-ink-muted">
                       {area.solvedProblems}/{area.totalProblems} ·{" "}
@@ -226,9 +226,7 @@ export function DSAAnalyticsScreen() {
                         {milestone.title}
                       </span>
                     </div>
-                    <Badge
-                      variant={milestone.achieved ? "phase-1" : "outline"}
-                    >
+                    <Badge variant={milestone.achieved ? "phase-1" : "outline"}>
                       {Math.round(milestone.progressPercent)}%
                     </Badge>
                   </div>

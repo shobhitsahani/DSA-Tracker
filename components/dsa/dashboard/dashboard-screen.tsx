@@ -41,9 +41,7 @@ type DSADashboardScreenProps = {
   mode?: "dashboard" | "log";
 };
 
-export function DSADashboardScreen({
-  mode = "dashboard",
-}: DSADashboardScreenProps) {
+export function DSADashboardScreen({ mode = "dashboard" }: DSADashboardScreenProps) {
   const snapshot = useDSAStore((state) => state.snapshot);
 
   const overall = useMemo(
@@ -77,8 +75,7 @@ export function DSADashboardScreen({
       return {
         eyebrow: "Pending spaced repetition",
         title: `${revisionQueue.totalPending} problem${revisionQueue.totalPending === 1 ? "" : "s"} due for review`,
-        description:
-          "Clear overdue and due cards first so recent patterns stay sharp.",
+        description: "Clear overdue and due cards first so recent patterns stay sharp.",
         href: "/dsa/revision",
         cta: "Start revision session",
       };
@@ -166,8 +163,8 @@ export function DSADashboardScreen({
           <span className="text-phase-1">.</span>
         </h1>
         <p className="mt-4 max-w-2xl font-sans text-body-lg leading-relaxed text-ink-muted">
-          Live metrics across all 19 phases, 180 problems, spaced repetition
-          reviews, and daily study streaks.
+          Live metrics across all 19 phases, 180 problems, spaced repetition reviews, and
+          daily study streaks.
         </p>
       </header>
 
@@ -178,9 +175,7 @@ export function DSADashboardScreen({
           </p>
           <p className="mt-3 flex items-baseline gap-1.5 font-mono text-title font-medium text-ink">
             <TickingNumber value={overall.problems.solved} />
-            <span className="text-label text-ink-subtle">
-              / {overall.problems.total}
-            </span>
+            <span className="text-label text-ink-subtle">/ {overall.problems.total}</span>
           </p>
           <p className="mt-2 font-mono text-micro text-ink-muted">
             E {overall.problems.byDifficulty.Easy.solved} · M{" "}
@@ -245,10 +240,7 @@ export function DSADashboardScreen({
               {nextAction.description}
             </p>
           </div>
-          <Link
-            href={nextAction.href}
-            className={cn(buttonVariants({ size: "sm" }))}
-          >
+          <Link href={nextAction.href} className={cn(buttonVariants({ size: "sm" }))}>
             <PlayIcon className="size-3.5" aria-hidden="true" />
             {nextAction.cta}
             <ArrowRightIcon className="size-3.5" aria-hidden="true" />
@@ -273,6 +265,7 @@ export function DSADashboardScreen({
                 {column.map((day) => (
                   <div
                     key={day.date}
+                    role="img"
                     title={`${day.label} (${day.date}): ${day.count} actions, ${day.minutesStudied}m`}
                     aria-label={`${day.date}: ${day.count} actions`}
                     className={cn(
@@ -323,8 +316,7 @@ export function DSADashboardScreen({
               </EmptyMedia>
               <EmptyTitle>No activity logged yet</EmptyTitle>
               <EmptyDescription>
-                Attempt a problem or complete a revision to populate your study
-                ledger.
+                Attempt a problem or complete a revision to populate your study ledger.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -345,9 +337,7 @@ export function DSADashboardScreen({
               >
                 <div className="flex items-center gap-3">
                   <Badge variant="outline">{entry.kind}</Badge>
-                  <span className="font-sans text-body text-ink">
-                    {entry.title}
-                  </span>
+                  <span className="font-sans text-body text-ink">{entry.title}</span>
                 </div>
                 <span className="font-mono text-micro text-ink-subtle">
                   {entry.meta} · {entry.at.slice(0, 10)}
