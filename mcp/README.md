@@ -9,7 +9,7 @@ Stdio [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server exp
 ### 1. Build (Recommended for Clients)
 
 ```bash
-npm run build:mcp
+npm run mcp:build
 ```
 
 Compiled entrypoint: `dist/mcp/dsa-server.js`
@@ -24,16 +24,64 @@ npx tsx mcp/dsa-server.ts
 
 ---
 
+## Hosted Server (No Clone Required)
+
+The web app also exposes a remote MCP endpoint:
+
+```
+https://<your-domain>/api/mcp
+```
+
+1. Paste the URL into a client that supports remote MCP.
+2. Sign in with the same magic-link account you use on the site.
+3. Approve the requested scopes.
+
+The client discovers OAuth metadata automatically, so there is no build step and
+no environment variable on the user's machine. Progress is scoped to the signed-in
+user, not to `DSA_OWNER_ID`.
+
+Clients without OAuth support can create a personal access token at
+`/settings/mcp` and send it as `Authorization: Bearer dsa_pat_...`.
+
+**OpenCode (V2 config):**
+
+```jsonc
+{
+  "mcp": {
+    "servers": {
+      "dsa": { "type": "remote", "url": "https://<your-domain>/api/mcp" },
+    },
+  },
+}
+```
+
+**Token-based client (generic):**
+
+```json
+{
+  "mcpServers": {
+    "dsa-tracker": {
+      "url": "https://<your-domain>/api/mcp",
+      "headers": {
+        "Authorization": "Bearer dsa_pat_<YOUR_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+---
+
 ## Environment Variables
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `DSA_STORE_PATH` | *(unset)* | Optional path to a flat `DSASnapshot` JSON file (enables `local-override` mode when `DATABASE_URL` is unset). |
-| `DATABASE_URL` | *(unset)* | PostgreSQL connection string (enables `postgres` mode with `pg_advisory_xact_lock`). |
-| `E2B_API_KEY` | *(unset)* | Server-side E2B API key required by `dsa_run_sandbox_tests`. If unset, sandbox calls return `SANDBOX_NOT_CONFIGURED`. |
-| `DSA_TIMEZONE` | System timezone | IANA timezone (e.g. `Asia/Kolkata`, `America/Los_Angeles`) used for daily activity keys and revision buckets. |
-| `DSA_OWNER_ID` | `guest-local` | User/owner scope for all reads and writes (MCP has no HTTP cookies). |
-| `DSA_WEB_BASE_URL` | `http://localhost:3000` | Base URL used to build clickable `links` in tool and resource responses. |
+| Variable           | Default                 | Description                                                                                                           |
+| ------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `DSA_STORE_PATH`   | _(unset)_               | Optional path to a flat `DSASnapshot` JSON file (enables `local-override` mode when `DATABASE_URL` is unset).         |
+| `DATABASE_URL`     | _(unset)_               | PostgreSQL connection string (enables `postgres` mode with `pg_advisory_xact_lock`).                                  |
+| `E2B_API_KEY`      | _(unset)_               | Server-side E2B API key required by `dsa_run_sandbox_tests`. If unset, sandbox calls return `SANDBOX_NOT_CONFIGURED`. |
+| `DSA_TIMEZONE`     | System timezone         | IANA timezone (e.g. `Asia/Kolkata`, `America/Los_Angeles`) used for daily activity keys and revision buckets.         |
+| `DSA_OWNER_ID`     | `guest-local`           | User/owner scope for all reads and writes (MCP has no HTTP cookies).                                                  |
+| `DSA_WEB_BASE_URL` | `http://localhost:3000` | Base URL used to build clickable `links` in tool and resource responses.                                              |
 
 ---
 
@@ -69,32 +117,32 @@ If you started studying in the browser as a guest or want to sync between enviro
 
 ### Tier 1 — Core Study, Revision, Analytics & Sandbox (1–11)
 
-| # | Tool | Mode | Description |
-| --- | --- | --- | --- |
-| 1 | `dsa_get_next_step` | Read-only | Derives Current, Next, and Upcoming topics/lessons/problems from `lib/dsa/progress.ts`. |
-| 2 | `dsa_list_phases` | Read-only | Lists all 19 phases (`0..18`) with topic counts, problem counts, and completion percentages. |
-| 3 | `dsa_get_topic_lesson` | Read-only | Returns a phase/topic lesson outline with section char counts; returns full bodies only for requested `sections` or `"all"`. |
-| 4 | `dsa_search_problems` | Read-only | Filters problems by phase, difficulty, status, pattern substring, query, and bookmark with pagination (`limit`, `offset`, `nextOffset`, `includeFacets`). |
-| 5 | `dsa_get_problem` | Read-only | Returns full problem metadata, user progress, and up to 5 related/same-pattern problems. |
-| 6 | `dsa_update_problem` | Mutating | Logs an attempt or updates status, `usedHints`, notes, bookmark, or `codeSnippet` (≤50KB). Supports `dryRun`, updates `dailyActivity`/streak, and schedules first revision on solve. |
-| 7 | `dsa_get_revision_queue` | Read-only | Returns `dueToday`, `overdue`, `upcoming`, `completedCount`, `repeatedlyFailed`, `solvedWithHints`, and `solvedWithoutHints`. |
-| 8 | `dsa_record_revision` | Mutating | Records a spaced-repetition outcome (`again \| hard \| good \| easy`) and confidence (`1..5`), updating SM-2 schedule without altering solved count. Supports `dryRun`. |
-| 9 | `dsa_get_readiness` | Read-only | Computes 0–100 interview readiness score, band (`early \| building \| interview_ready \| strong`), 5 weighted components, 13 categories, 7 milestones, and weak areas with up to 3 recommended problems each. |
-| 10 | `dsa_get_timeline` | Read-only | Compares `plannedWeeks` vs curriculum estimated weeks, daily study time, pacing delta, missed targets, and estimated completion date. |
-| 11 | `dsa_run_sandbox_tests` | Open-world | Executes code (≤50KB) against problem test cases in E2B (`python`, `javascript`, `typescript`, `java`, `cpp`). Returns `SANDBOX_NOT_CONFIGURED` if `E2B_API_KEY` is missing; `recordResult` defaults to `false`. |
+| #   | Tool                     | Mode       | Description                                                                                                                                                                                                      |
+| --- | ------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `dsa_get_next_step`      | Read-only  | Derives Current, Next, and Upcoming topics/lessons/problems from `lib/dsa/progress.ts`.                                                                                                                          |
+| 2   | `dsa_list_phases`        | Read-only  | Lists all 19 phases (`0..18`) with topic counts, problem counts, and completion percentages.                                                                                                                     |
+| 3   | `dsa_get_topic_lesson`   | Read-only  | Returns a phase/topic lesson outline with section char counts; returns full bodies only for requested `sections` or `"all"`.                                                                                     |
+| 4   | `dsa_search_problems`    | Read-only  | Filters problems by phase, difficulty, status, pattern substring, query, and bookmark with pagination (`limit`, `offset`, `nextOffset`, `includeFacets`).                                                        |
+| 5   | `dsa_get_problem`        | Read-only  | Returns full problem metadata, user progress, and up to 5 related/same-pattern problems.                                                                                                                         |
+| 6   | `dsa_update_problem`     | Mutating   | Logs an attempt or updates status, `usedHints`, notes, bookmark, or `codeSnippet` (≤50KB). Supports `dryRun`, updates `dailyActivity`/streak, and schedules first revision on solve.                             |
+| 7   | `dsa_get_revision_queue` | Read-only  | Returns `dueToday`, `overdue`, `upcoming`, `completedCount`, `repeatedlyFailed`, `solvedWithHints`, and `solvedWithoutHints`.                                                                                    |
+| 8   | `dsa_record_revision`    | Mutating   | Records a spaced-repetition outcome (`again \| hard \| good \| easy`) and confidence (`1..5`), updating SM-2 schedule without altering solved count. Supports `dryRun`.                                          |
+| 9   | `dsa_get_readiness`      | Read-only  | Computes 0–100 interview readiness score, band (`early \| building \| interview_ready \| strong`), 5 weighted components, 13 categories, 7 milestones, and weak areas with up to 3 recommended problems each.    |
+| 10  | `dsa_get_timeline`       | Read-only  | Compares `plannedWeeks` vs curriculum estimated weeks, daily study time, pacing delta, missed targets, and estimated completion date.                                                                            |
+| 11  | `dsa_run_sandbox_tests`  | Open-world | Executes code (≤50KB) against problem test cases in E2B (`python`, `javascript`, `typescript`, `java`, `cpp`). Returns `SANDBOX_NOT_CONFIGURED` if `E2B_API_KEY` is missing; `recordResult` defaults to `false`. |
 
 ### Tier 2 — Daily Planning, Lessons, Mock Interviews, Settings & Backups (12–19)
 
-| # | Tool | Mode | Description |
-| --- | --- | --- | --- |
-| 12 | `dsa_get_daily_plan` | Read-only | Builds a time-boxed study plan sized to daily minutes/problem targets: due revisions → current lesson → next unsolved problems. |
-| 13 | `dsa_update_lesson_progress` | Mutating | Marks lesson sections visited/completed or updates lesson notes. Supports `dryRun`. |
-| 14 | `dsa_start_mock_interview` | Mutating | Starts a timed mock interview (`30 \| 45 \| 60` min) in `random`, `topic`, `difficulty`, `mixed_easy_medium`, or `product_company` mode. |
-| 15 | `dsa_get_mock_history` | Read-only | Lists past mock interview sessions, scores, and problem outcomes. |
-| 16 | `dsa_get_settings` | Read-only | Returns current study goals (`dailyProblemTarget`, `weeklyProblemTarget`, `dailyMinutesTarget`, `targetDate`, `interviewFocus`, `preferredLanguage`) and spaced-repetition settings. |
-| 17 | `dsa_update_settings` | Mutating | Updates study goals and validates ascending positive integer spaced-repetition intervals. Supports `dryRun`. |
-| 18 | `dsa_export_backup` | Read-only | Exports the owner's full `DSABackupFile` JSON snapshot. |
-| 19 | `dsa_import_backup` | Mutating | Validates and imports a `DSABackupFile`. Defaults to `dryRun: true`; requires `dryRun: false` and `confirm: true` to apply. |
+| #   | Tool                         | Mode      | Description                                                                                                                                                                          |
+| --- | ---------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 12  | `dsa_get_daily_plan`         | Read-only | Builds a time-boxed study plan sized to daily minutes/problem targets: due revisions → current lesson → next unsolved problems.                                                      |
+| 13  | `dsa_update_lesson_progress` | Mutating  | Marks lesson sections visited/completed or updates lesson notes. Supports `dryRun`.                                                                                                  |
+| 14  | `dsa_start_mock_interview`   | Mutating  | Starts a timed mock interview (`30 \| 45 \| 60` min) in `random`, `topic`, `difficulty`, `mixed_easy_medium`, or `product_company` mode.                                             |
+| 15  | `dsa_get_mock_history`       | Read-only | Lists past mock interview sessions, scores, and problem outcomes.                                                                                                                    |
+| 16  | `dsa_get_settings`           | Read-only | Returns current study goals (`dailyProblemTarget`, `weeklyProblemTarget`, `dailyMinutesTarget`, `targetDate`, `interviewFocus`, `preferredLanguage`) and spaced-repetition settings. |
+| 17  | `dsa_update_settings`        | Mutating  | Updates study goals and validates ascending positive integer spaced-repetition intervals. Supports `dryRun`.                                                                         |
+| 18  | `dsa_export_backup`          | Read-only | Exports the owner's full `DSABackupFile` JSON snapshot.                                                                                                                              |
+| 19  | `dsa_import_backup`          | Mutating  | Validates and imports a `DSABackupFile`. Defaults to `dryRun: true`; requires `dryRun: false` and `confirm: true` to apply.                                                          |
 
 ---
 
