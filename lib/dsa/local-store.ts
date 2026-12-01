@@ -1,11 +1,13 @@
 import { join } from "node:path";
 
+import { RoadmapError } from "@/lib/errors";
 import {
   enqueueForStorePath,
   getUserStorePath,
   readJsonFileUnsafe,
+  withFileLock,
   writeJsonFileAtomicUnsafe,
-} from "@/lib/user-local-store";
+} from "@/lib/json-file-store";
 import {
   dsaSnapshotSchema,
   studyGoalSettingsSchema,
@@ -66,10 +68,11 @@ async function writeSnapshotAtomicUnsafe(
   storePath: string,
   snapshot: DSASnapshot,
   sharded: boolean,
+  now = new Date(),
 ): Promise<DSASnapshot> {
   const validated = dsaSnapshotSchema.parse({
     ...snapshot,
-    updatedAt: new Date().toISOString(),
+    updatedAt: now.toISOString(),
   });
   if (sharded) {
     const existing = await readJsonFileUnsafe<Record<string, unknown>>(storePath);
@@ -83,6 +86,24 @@ async function writeSnapshotAtomicUnsafe(
   return validated;
 }
 
+export interface LocalStoreUpdateOptions {
+  expectedUpdatedAt?: string;
+  now?: Date;
+}
+
+function assertNoSnapshotConflict(
+  current: DSASnapshot,
+  expectedUpdatedAt?: string,
+): void {
+  if (expectedUpdatedAt && current.updatedAt !== expectedUpdatedAt) {
+    throw new RoadmapError(
+      `Snapshot conflict: expected updatedAt ${expectedUpdatedAt}, found ${current.updatedAt}.`,
+      409,
+      "SNAPSHOT_CONFLICT",
+    );
+  }
+}
+
 export async function readLocalDSASnapshot(
   storePath = getDefaultDSAStorePath(),
 ): Promise<DSASnapshot> {
@@ -94,19 +115,23 @@ export async function writeLocalDSASnapshot(
   storePath = getDefaultDSAStorePath(),
 ): Promise<DSASnapshot> {
   return enqueueForStorePath(storePath, () =>
-    writeSnapshotAtomicUnsafe(storePath, snapshot, false),
+    withFileLock(storePath, () => writeSnapshotAtomicUnsafe(storePath, snapshot, false)),
   );
 }
 
 export async function updateLocalDSASnapshot(
   updater: (current: DSASnapshot) => DSASnapshot | Promise<DSASnapshot>,
   storePath = getDefaultDSAStorePath(),
+  opts?: LocalStoreUpdateOptions,
 ): Promise<DSASnapshot> {
-  return enqueueForStorePath(storePath, async () => {
-    const current = await readSnapshotUnsafe(storePath, false);
-    const next = await updater(current);
-    return writeSnapshotAtomicUnsafe(storePath, next, false);
-  });
+  return enqueueForStorePath(storePath, () =>
+    withFileLock(storePath, async () => {
+      const current = await readSnapshotUnsafe(storePath, false);
+      assertNoSnapshotConflict(current, opts?.expectedUpdatedAt);
+      const next = await updater(current);
+      return writeSnapshotAtomicUnsafe(storePath, next, false, opts?.now);
+    }),
+  );
 }
 
 export async function readLocalDSASnapshotForUser(ownerId: string): Promise<DSASnapshot> {
@@ -122,19 +147,25 @@ export async function writeLocalDSASnapshotForUser(
   const storePath = getDefaultDSAStorePath(ownerId);
   const sharded = isShardedUserPath(ownerId);
   return enqueueForStorePath(storePath, () =>
-    writeSnapshotAtomicUnsafe(storePath, snapshot, sharded),
+    withFileLock(storePath, () =>
+      writeSnapshotAtomicUnsafe(storePath, snapshot, sharded),
+    ),
   );
 }
 
 export async function updateLocalDSASnapshotForUser(
   ownerId: string,
   updater: (current: DSASnapshot) => DSASnapshot | Promise<DSASnapshot>,
+  opts?: LocalStoreUpdateOptions,
 ): Promise<DSASnapshot> {
   const storePath = getDefaultDSAStorePath(ownerId);
   const sharded = isShardedUserPath(ownerId);
-  return enqueueForStorePath(storePath, async () => {
-    const current = await readSnapshotUnsafe(storePath, sharded);
-    const next = await updater(current);
-    return writeSnapshotAtomicUnsafe(storePath, next, sharded);
-  });
+  return enqueueForStorePath(storePath, () =>
+    withFileLock(storePath, async () => {
+      const current = await readSnapshotUnsafe(storePath, sharded);
+      assertNoSnapshotConflict(current, opts?.expectedUpdatedAt);
+      const next = await updater(current);
+      return writeSnapshotAtomicUnsafe(storePath, next, sharded, opts?.now);
+    }),
+  );
 }

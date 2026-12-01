@@ -21,11 +21,13 @@
     "tokens": "tsx scripts/generate-themes.ts",
     "tokens:check": "tsx scripts/generate-themes.ts --check",
     "theme:check": "npm run tokens:check && node scripts/check-theme-colors.mjs",
+    "mcp:validate": "tsx scripts/validate-mcp-curriculum.ts",
     "prepare": "husky"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@e2b/code-interpreter": "^2.9.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@vercel/analytics": "^2.0.1",
@@ -66,6 +68,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.5",
     "eslint-config-prettier": "^10.1.8",
