@@ -56,6 +56,15 @@ export function SettingsScreen() {
           One ledger per track. Change the plan&apos;s anchor, move your data, or reset
           the checkboxes without touching the curriculum.
         </p>
+        <div className="mt-5">
+          <Link
+            href="/settings/mcp"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}
+          >
+            MCP &amp; Agents
+            <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       <section
