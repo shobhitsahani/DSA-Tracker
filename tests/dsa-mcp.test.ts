@@ -626,13 +626,15 @@ describe("DSA Tracker MCP Server (InMemoryTransport)", () => {
       const summary = await pair.client.readResource({
         uri: "dsa://curriculum/summary",
       });
-      expect(summary.contents[0]?.mimeType).toBe("application/json");
-      expect(summary.contents[0]?.text).toContain("180");
+      const summaryContent = summary.contents[0] as { mimeType?: string; text?: string };
+      expect(summaryContent.mimeType).toBe("application/json");
+      expect(summaryContent.text).toContain("180");
 
       const problemRes = await pair.client.readResource({
         uri: "dsa://problems/1",
       });
-      expect(problemRes.contents[0]?.text).toContain("Contains Duplicate");
+      const problemContent = problemRes.contents[0] as { text?: string };
+      expect(problemContent.text).toContain("Contains Duplicate");
 
       const { prompts } = await pair.client.listPrompts();
       const promptNames = prompts.map((p) => p.name);

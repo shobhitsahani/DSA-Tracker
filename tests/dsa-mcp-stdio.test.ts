@@ -10,8 +10,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const TSX_CLI = join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
 const SERVER_ENTRY = join(process.cwd(), "mcp", "dsa-server.ts");
 
-function buildChildEnv(storePath: string): Record<string, string> {
-  const env: Record<string, string> = {};
+function buildChildEnv(storePath: string): Record<string, string> & NodeJS.ProcessEnv {
+  const env: Record<string, string> & NodeJS.ProcessEnv = {
+    NODE_ENV: process.env.NODE_ENV ?? "test",
+  };
   for (const [key, val] of Object.entries(process.env)) {
     if (typeof val === "string" && key !== "DATABASE_URL") {
       env[key] = val;
