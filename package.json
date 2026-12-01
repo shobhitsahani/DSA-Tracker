@@ -21,6 +21,9 @@
     "tokens": "tsx scripts/generate-themes.ts",
     "tokens:check": "tsx scripts/generate-themes.ts --check",
     "theme:check": "npm run tokens:check && node scripts/check-theme-colors.mjs",
+    "mcp": "tsx mcp/dsa-server.ts",
+    "mcp:build": "esbuild mcp/dsa-server.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@=. --outfile=dist/mcp/dsa-server.js",
+    "mcp:check": "npm run typecheck && npm run mcp:validate && npm run mcp:build",
     "mcp:validate": "tsx scripts/validate-mcp-curriculum.ts",
     "prepare": "husky"
   },
