@@ -77,6 +77,15 @@ export async function listUserMcpTokens(userId: string) {
     .orderBy(desc(mcpTokens.createdAt));
 }
 
+/** Revokes a single token by hash without an ownership check. Internal only. */
+export async function revokeMcpTokenById(tokenHash: string): Promise<void> {
+  const db = requireDb();
+  await db
+    .update(mcpTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(mcpTokens.id, tokenHash), isNull(mcpTokens.revokedAt)));
+}
+
 export async function revokeUserMcpToken(
   userId: string,
   tokenHash: string,
@@ -154,6 +163,16 @@ export async function insertMcpAuthorizationCode(input: {
     resource: input.resource,
     expiresAt: input.expiresAt,
   });
+}
+
+export async function findMcpAuthorizationCode(codeHash: string) {
+  const db = requireDb();
+  const rows = await db
+    .select()
+    .from(mcpAuthorizationCodes)
+    .where(eq(mcpAuthorizationCodes.id, codeHash))
+    .limit(1);
+  return rows[0] ?? null;
 }
 
 /** Atomically claims an authorization code so it can only be exchanged once. */
