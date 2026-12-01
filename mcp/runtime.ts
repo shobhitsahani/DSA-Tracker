@@ -126,12 +126,22 @@ export function getStoreMode(): DSAStoreMode {
   return "local-user";
 }
 
-export function getRuntimeConfig(clock = createClock()): MCPRuntimeConfig {
-  const projectRoot = resolveProjectRoot();
+export interface RuntimeOptions {
+  /** Overrides `DSA_OWNER_ID` for hosted, per-request runtimes. */
+  ownerId?: string;
+  /** Hosted mode: skip stdio console redirection, dotenv loading, and fs walks. */
+  hosted?: boolean;
+}
+
+export function getRuntimeConfig(
+  clock = createClock(),
+  opts?: RuntimeOptions,
+): MCPRuntimeConfig {
+  const projectRoot = opts?.hosted ? process.cwd() : resolveProjectRoot();
   return {
     projectRoot,
     storeMode: getStoreMode(),
-    ownerId: process.env.DSA_OWNER_ID?.trim() || "guest-local",
+    ownerId: opts?.ownerId?.trim() || process.env.DSA_OWNER_ID?.trim() || "guest-local",
     storePath: process.env.DSA_STORE_PATH?.trim() || null,
     databaseConfigured: Boolean(process.env.DATABASE_URL?.trim()),
     sandboxConfigured: Boolean(process.env.E2B_API_KEY?.trim()),
@@ -144,15 +154,17 @@ export function getRuntimeConfig(clock = createClock()): MCPRuntimeConfig {
  * Initializes stdio safety and loads project environment variables.
  * Call this before importing modules that may read env vars or log.
  */
-export function bootstrapMCPRuntime(): {
+export function bootstrapMCPRuntime(opts: RuntimeOptions = {}): {
   clock: Clock;
   config: MCPRuntimeConfig;
 } {
-  redirectConsoleToStderr();
-  const projectRoot = resolveProjectRoot();
-  loadProjectEnv(projectRoot);
+  if (!opts.hosted) {
+    redirectConsoleToStderr();
+    const projectRoot = resolveProjectRoot();
+    loadProjectEnv(projectRoot);
+  }
   const clock = createClock();
-  const config = getRuntimeConfig(clock);
+  const config = getRuntimeConfig(clock, opts);
   return { clock, config };
 }
 
