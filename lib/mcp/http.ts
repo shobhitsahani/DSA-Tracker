@@ -24,6 +24,7 @@ export function jsonResponse(
     status: init?.status ?? 200,
     headers: {
       "content-type": "application/json; charset=utf-8",
+      "x-content-type-options": "nosniff",
       ...NO_STORE,
       ...init?.headers,
     },
