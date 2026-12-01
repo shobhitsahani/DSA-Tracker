@@ -25,6 +25,7 @@ const RESEND_COOLDOWN_SECONDS = 30;
 function getSafeNextPath(): string {
   if (typeof window === "undefined") return "/dsa";
   const url = new URL(window.location.href);
+  if (url.pathname === "/welcome/back") return "/dsa";
   url.searchParams.delete("authError");
   const search = url.searchParams.toString();
   return `${url.pathname}${search ? `?${search}` : ""}`;

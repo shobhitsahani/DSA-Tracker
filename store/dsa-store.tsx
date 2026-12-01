@@ -621,6 +621,10 @@ export function DSAStoreProvider({
   );
 
   useEffect(() => {
+    store.setState({ snapshot: initialSnapshot });
+  }, [initialSnapshot, store]);
+
+  useEffect(() => {
     store.getState().setAuthGate({
       isAuthenticated: effectiveAuth,
       openAuthModal: auth.openAuthModal,

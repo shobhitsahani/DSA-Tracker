@@ -144,6 +144,12 @@ export function createLocalAuthToken(input: {
 }): Promise<LocalAuthToken> {
   return serialize(async () => {
     const store = await readStore();
+    const nowIso = new Date().toISOString();
+    for (const existing of store.authTokens) {
+      if (existing.email === input.email && existing.usedAt === null) {
+        existing.usedAt = nowIso;
+      }
+    }
     const record: LocalAuthToken = {
       id: input.id,
       email: input.email,
@@ -151,7 +157,7 @@ export function createLocalAuthToken(input: {
       nextPath: input.nextPath,
       expiresAt: input.expiresAt.toISOString(),
       usedAt: null,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     };
     store.authTokens.push(record);
     await writeStore(store);
@@ -159,21 +165,42 @@ export function createLocalAuthToken(input: {
   });
 }
 
-export function claimLocalAuthToken(tokenHash: string): Promise<LocalAuthToken | null> {
+export type ClaimTokenOutcome =
+  | { status: "claimed"; email: string; nextPath: string }
+  | { status: "expired" }
+  | { status: "invalid" };
+
+export function claimLocalAuthTokenWithStatus(
+  tokenHash: string,
+): Promise<ClaimTokenOutcome> {
   return serialize(async () => {
     const store = await readStore();
     const now = new Date();
-    const token = store.authTokens.find(
-      (t) =>
-        t.tokenHash === tokenHash &&
-        t.usedAt === null &&
-        new Date(t.expiresAt).getTime() > now.getTime(),
-    );
-    if (!token) {
-      return null;
+    const token = store.authTokens.find((t) => t.tokenHash === tokenHash);
+    if (!token || token.usedAt !== null) {
+      return { status: "invalid" };
+    }
+    if (new Date(token.expiresAt).getTime() <= now.getTime()) {
+      return { status: "expired" };
     }
     token.usedAt = now.toISOString();
     await writeStore(store);
-    return token;
+    return { status: "claimed", email: token.email, nextPath: token.nextPath };
   });
+}
+
+export async function claimLocalAuthToken(
+  tokenHash: string,
+): Promise<LocalAuthToken | null> {
+  const outcome = await claimLocalAuthTokenWithStatus(tokenHash);
+  if (outcome.status !== "claimed") return null;
+  return {
+    id: "",
+    email: outcome.email,
+    tokenHash,
+    nextPath: outcome.nextPath,
+    expiresAt: new Date().toISOString(),
+    usedAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+  };
 }

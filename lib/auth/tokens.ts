@@ -18,6 +18,11 @@ export function generateToken(): string {
   return crypto.randomBytes(32).toString("base64url");
 }
 
+/** Validates that a raw magic-link token matches URL-safe base64 (min 32 bytes). */
+export function isValidTokenFormat(rawToken: string): boolean {
+  return /^[A-Za-z0-9_-]{32,128}$/.test(rawToken);
+}
+
 /** HMAC-SHA256 hash for magic-link tokens using AUTH_SECRET. */
 export function hashToken(rawToken: string): string {
   return crypto.createHmac("sha256", getAuthSecret()).update(rawToken).digest("hex");

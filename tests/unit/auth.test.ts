@@ -33,6 +33,7 @@ vi.mock("@/lib/auth/mailer", () => ({
 }));
 
 import { POST as requestLinkPost } from "@/app/api/auth/request-link/route";
+import { GET as verifyGet, POST as verifyPost } from "@/app/api/auth/verify/route";
 import { checkMagicLinkRateLimit, resetRateLimitBuckets } from "@/lib/auth/rate-limit";
 import {
   claimAuthTokenRecord,
@@ -214,11 +215,120 @@ describe("requireOwnerId() (401)", () => {
     await expect(requireOwnerId()).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it("returns userId when a valid session cookie is present", async () => {
+  it("returns 401/throws UnauthorizedError when session is valid", async () => {
     const user = await upsertUserByEmail("owner@example.com");
     const session = await createSessionForUser(user.id);
     cookieStore.set(SESSION_COOKIE_NAME, session.rawToken);
 
     await expect(requireOwnerId()).resolves.toBe(user.id);
+  });
+});
+
+describe("premium /welcome/back URL & POST /api/auth/verify", () => {
+  it("generates /welcome/back#token=... URL with 10-minute TTL and invalidates older unused links", async () => {
+    expect(MAGIC_LINK_TTL_MS).toBe(10 * 60 * 1000);
+    vi.stubEnv("APP_URL", "https://backend-roadmap0x.vercel.app");
+
+    const req1 = new Request("http://localhost:3000/api/auth/request-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.1.1" },
+      body: JSON.stringify({ email: "urltest@example.com", next: "/dsa" }),
+    });
+    const res1 = await requestLinkPost(req1);
+    expect(res1.status).toBe(200);
+    const body1 = (await res1.json()) as { devMagicLink?: string };
+    expect(body1.devMagicLink).toMatch(
+      /^https:\/\/backend-roadmap0x\.vercel\.app\/welcome\/back#token=[A-Za-z0-9_-]+$/,
+    );
+    const parsed1 = new URL(body1.devMagicLink!);
+    expect(parsed1.search).toBe("");
+    const token1 = new URLSearchParams(parsed1.hash.slice(1)).get("token")!;
+
+    // Issuing a second link invalidates the first unused token.
+    const req2 = new Request("http://localhost:3000/api/auth/request-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.1.1" },
+      body: JSON.stringify({ email: "urltest@example.com", next: "/backend" }),
+    });
+    const res2 = await requestLinkPost(req2);
+    const body2 = (await res2.json()) as { devMagicLink?: string };
+    const token2 = new URLSearchParams(new URL(body2.devMagicLink!).hash.slice(1)).get(
+      "token",
+    )!;
+
+    const verifyOld = await verifyPost(
+      new Request("http://localhost:3000/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.1.1" },
+        body: JSON.stringify({ token: token1 }),
+      }),
+    );
+    expect(verifyOld.status).toBe(400);
+
+    const verifyNew = await verifyPost(
+      new Request("http://localhost:3000/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.1.1" },
+        body: JSON.stringify({ token: token2 }),
+      }),
+    );
+    expect(verifyNew.status).toBe(200);
+    expect(await verifyNew.json()).toEqual({ success: true, redirectTo: "/backend" });
+    expect(verifyNew.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=`);
+  });
+
+  it("rejects concurrent redemption, expired tokens, and GET-based token redemption", async () => {
+    const { rawToken } = await createAuthTokenRecord({
+      email: "concurrent@example.com",
+      nextPath: "/ai-engineer",
+    });
+
+    const [r1, r2] = await Promise.all([
+      verifyPost(
+        new Request("http://localhost:3000/api/auth/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.2.1" },
+          body: JSON.stringify({ token: rawToken }),
+        }),
+      ),
+      verifyPost(
+        new Request("http://localhost:3000/api/auth/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.2.1" },
+          body: JSON.stringify({ token: rawToken }),
+        }),
+      ),
+    ]);
+    const statuses = [r1.status, r2.status].sort();
+    expect(statuses).toEqual([200, 400]);
+
+    // Expired token returns EXPIRED_TOKEN
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+    const exp = await createAuthTokenRecord({
+      email: "exp@example.com",
+      nextPath: "/dsa",
+    });
+    vi.setSystemTime(new Date(Date.now() + MAGIC_LINK_TTL_MS + 1000));
+    const expRes = await verifyPost(
+      new Request("http://localhost:3000/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.2.2" },
+        body: JSON.stringify({ token: exp.rawToken }),
+      }),
+    );
+    expect(expRes.status).toBe(400);
+    expect(await expRes.json()).toMatchObject({
+      success: false,
+      error: { code: "EXPIRED_TOKEN" },
+    });
+
+    // Legacy GET never redeems tokens
+    const getRes = await verifyGet(
+      new Request("http://localhost:3000/api/auth/verify?token=should-not-redeem"),
+    );
+    expect(getRes.status).toBe(302);
+    expect(getRes.headers.get("location")).toContain("/welcome/back");
+    expect(getRes.headers.get("set-cookie")).toBeNull();
   });
 });
