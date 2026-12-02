@@ -41,24 +41,28 @@ export async function POST(request: Request) {
     );
   }
 
-  const { rawToken, nextPath } = await createAuthTokenRecord({
+  const { rawToken } = await createAuthTokenRecord({
     email,
     nextPath: parsed.data.next,
   });
 
   const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || new URL(request.url).origin
+    process.env.APP_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    new URL(request.url).origin
   ).replace(/\/+$/, "");
 
-  const verifyUrl = new URL(`${baseUrl}/api/auth/verify`);
-  verifyUrl.searchParams.set("token", rawToken);
-  verifyUrl.searchParams.set("next", nextPath);
-  const magicLinkUrl = verifyUrl.toString();
+  const magicUrl = new URL("/welcome/back", baseUrl);
+  magicUrl.hash = `token=${encodeURIComponent(rawToken)}`;
+  const magicLinkUrl = magicUrl.toString();
 
   await sendMagicLinkEmail(email, magicLinkUrl);
 
+  const bypassSmtp =
+    process.env.NODE_ENV !== "production" && process.env.E2E_AUTH_BYPASS_SMTP === "1";
   const includeDevMagicLink =
-    process.env.NODE_ENV !== "production" && !process.env.SMTP_USER?.trim();
+    process.env.NODE_ENV !== "production" &&
+    (bypassSmtp || !process.env.SMTP_USER?.trim());
 
   if (includeDevMagicLink) {
     return NextResponse.json({ ok: true, devMagicLink: magicLinkUrl });

@@ -4,12 +4,13 @@ import { cookies } from "next/headers";
 import { getDb, isDatabaseConfigured, isDatabaseUnavailableError } from "@/db";
 import { authTokens, sessions, users } from "@/db/schema";
 import {
-  claimLocalAuthToken,
+  claimLocalAuthTokenWithStatus,
   createLocalAuthToken,
   createLocalSession,
   deleteLocalSession,
   findLocalSessionWithUser,
   upsertLocalUser,
+  type ClaimTokenOutcome,
 } from "./local-store";
 import {
   generateToken,
@@ -21,7 +22,7 @@ import {
 
 export const SESSION_COOKIE_NAME = "dsa_session";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-export const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
+export const MAGIC_LINK_TTL_MS = 10 * 60 * 1000;
 
 export interface AuthSession {
   userId: string;
@@ -202,6 +203,12 @@ export async function createAuthTokenRecord(input: {
 
   if (db) {
     try {
+      const now = new Date();
+      await db
+        .update(authTokens)
+        .set({ usedAt: now })
+        .where(and(eq(authTokens.email, email), isNull(authTokens.usedAt)));
+
       await db.insert(authTokens).values({
         id,
         email,
@@ -221,9 +228,9 @@ export async function createAuthTokenRecord(input: {
   return { rawToken, nextPath, expiresAt };
 }
 
-export async function claimAuthTokenRecord(
+export async function claimAuthTokenWithStatus(
   rawToken: string,
-): Promise<{ email: string; nextPath: string } | null> {
+): Promise<ClaimTokenOutcome> {
   const tokenHash = hashToken(rawToken);
   const db = isDatabaseConfigured() ? getDb() : null;
 
@@ -245,7 +252,28 @@ export async function claimAuthTokenRecord(
           nextPath: authTokens.nextPath,
         });
 
-      return claimed[0] ?? null;
+      if (claimed[0]) {
+        return {
+          status: "claimed",
+          email: claimed[0].email,
+          nextPath: claimed[0].nextPath,
+        };
+      }
+
+      const existing = await db
+        .select({
+          usedAt: authTokens.usedAt,
+          expiresAt: authTokens.expiresAt,
+        })
+        .from(authTokens)
+        .where(eq(authTokens.tokenHash, tokenHash))
+        .limit(1);
+
+      const row = existing[0];
+      if (row && row.usedAt === null && row.expiresAt.getTime() <= now.getTime()) {
+        return { status: "expired" };
+      }
+      return { status: "invalid" };
     } catch (err) {
       if (!isDatabaseUnavailableError(err)) {
         throw err;
@@ -253,7 +281,13 @@ export async function claimAuthTokenRecord(
     }
   }
 
-  const localClaimed = await claimLocalAuthToken(tokenHash);
-  if (!localClaimed) return null;
-  return { email: localClaimed.email, nextPath: localClaimed.nextPath };
+  return claimLocalAuthTokenWithStatus(tokenHash);
+}
+
+export async function claimAuthTokenRecord(
+  rawToken: string,
+): Promise<{ email: string; nextPath: string } | null> {
+  const outcome = await claimAuthTokenWithStatus(rawToken);
+  if (outcome.status !== "claimed") return null;
+  return { email: outcome.email, nextPath: outcome.nextPath };
 }

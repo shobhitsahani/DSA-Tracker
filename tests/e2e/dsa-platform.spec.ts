@@ -17,7 +17,10 @@ async function signInWithDevMagicLink(page: Page, email: string, nextPath: strin
   const body = (await response.json()) as { devMagicLink?: string };
   expect(body.devMagicLink).toBeTruthy();
   await page.goto(body.devMagicLink!);
-  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(
+    new RegExp(`${nextPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+  );
+  await expect(page.getByTestId("auth-sign-out-button")).toBeVisible();
 }
 
 async function assertNoHorizontalOverflow(page: Page, label: string) {

@@ -21,20 +21,30 @@ async function signInViaModal(page: Page, email: string, expectedRedirectPath: s
   expect(requestLinkRes.status()).toBe(200);
   const body = (await requestLinkRes.json()) as { ok?: boolean; devMagicLink?: string };
   expect(body.ok).toBe(true);
-  expect(body.devMagicLink).toBeTruthy();
+  expect(body.devMagicLink).toMatch(/\/welcome\/back#token=[A-Za-z0-9_-]+$/);
 
   await expect(modal.getByText(email)).toBeVisible();
 
   const verifyResponsePromise = page.waitForResponse(
-    (res) => res.url().includes("/api/auth/verify") && res.status() === 302,
+    (res) => res.url().includes("/api/auth/verify") && res.request().method() === "POST",
   );
   await page.goto(body.devMagicLink!);
   const verifyRes = await verifyResponsePromise;
-  expect(verifyRes.status()).toBe(302);
+  expect(verifyRes.status()).toBe(200);
 
-  await page.waitForLoadState("networkidle");
   await expect(page).toHaveURL(new RegExp(`${expectedRedirectPath}$`));
   await expect(page.getByTestId("auth-sign-out-button")).toBeVisible();
+
+  // Ensure raw token is never persisted in browser storage.
+  const rawToken = new URLSearchParams(new URL(body.devMagicLink!).hash.slice(1)).get(
+    "token",
+  )!;
+  const hasLeakedToken = await page.evaluate((t) => {
+    const ls = Object.values(window.localStorage).join(" ");
+    const ss = Object.values(window.sessionStorage).join(" ");
+    return ls.includes(t) || ss.includes(t);
+  }, rawToken);
+  expect(hasLeakedToken).toBe(false);
 }
 
 test.describe("Authentication & Guest Gate E2E", () => {
@@ -67,6 +77,8 @@ test.describe("Authentication & Guest Gate E2E", () => {
     await firstCheckbox.click();
 
     await expect(page.getByTestId("auth-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("auth-modal")).not.toBeVisible();
     await expect(firstCheckbox).not.toBeChecked();
 
     // 4. Direct API mutating calls return 401 when unauthenticated
@@ -80,7 +92,7 @@ test.describe("Authentication & Guest Gate E2E", () => {
     });
     expect(problemRes.status()).toBe(401);
 
-    const lessonRes = await page.request.post("/api/dsa/lessons/p1-topic-hashing", {
+    const lessonRes = await page.request.patch("/api/dsa/lessons/p1-topic-hashing", {
       data: { action: "complete", sectionId: "overview" },
     });
     expect(lessonRes.status()).toBe(401);
@@ -150,5 +162,19 @@ test.describe("Authentication & Guest Gate E2E", () => {
 
     await open(page, "/dsa");
     await expect(page.getByText("0/180 solved")).toBeVisible();
+  });
+
+  test("/welcome/back handles missing token, invalid token, and cleans URL fragment", async ({
+    page,
+  }) => {
+    await open(page, "/welcome/back");
+    await expect(page.getByTestId("welcome-back-missing")).toBeVisible();
+    await expect(page.getByText("No verification token found.")).toBeVisible();
+
+    await page.goto("about:blank");
+    await open(page, "/welcome/back#token=invalid_token_value_12345678901234567890");
+    await expect(page.getByTestId("welcome-back-invalid")).toBeVisible();
+    await expect(page.getByText("This sign-in link is invalid.")).toBeVisible();
+    expect(page.url()).not.toContain("#token=");
   });
 });

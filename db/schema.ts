@@ -456,3 +456,83 @@ export const authTokens = pgTable(
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type AuthTokenRow = typeof authTokens.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// MCP Hosted Auth Tables
+// ---------------------------------------------------------------------------
+
+/** OAuth clients registered through dynamic client registration. */
+export const mcpClients = pgTable("mcp_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: jsonb("redirect_uris").$type<string[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Short-lived, single-use authorization codes. `id` is sha256(code). */
+export const mcpAuthorizationCodes = pgTable(
+  "mcp_authorization_codes",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => mcpClients.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    scopes: text("scopes").notNull(),
+    resource: text("resource"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("mcp_auth_codes_client_idx").on(table.clientId),
+    index("mcp_auth_codes_expires_idx").on(table.expiresAt),
+  ],
+);
+
+/** Access, refresh, and personal access tokens. `id` is sha256(raw token). */
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: text("client_id").references(() => mcpClients.id, { onDelete: "cascade" }),
+    label: text("label"),
+    kind: text("kind").notNull().default("access"),
+    scopes: text("scopes").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    rotatedFrom: text("rotated_from"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("mcp_tokens_user_idx").on(table.userId),
+    index("mcp_tokens_expires_idx").on(table.expiresAt),
+  ],
+);
+
+/** Fire-and-forget record of hosted MCP tool calls. */
+export const mcpAuditLog = pgTable(
+  "mcp_audit_log",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    clientId: text("client_id"),
+    tool: text("tool").notNull(),
+    ok: boolean("ok").notNull().default(true),
+    durationMs: integer("duration_ms").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("mcp_audit_log_user_time_idx").on(table.userId, table.createdAt)],
+);
+
+export type McpClientRow = typeof mcpClients.$inferSelect;
+export type McpAuthorizationCodeRow = typeof mcpAuthorizationCodes.$inferSelect;
+export type McpTokenRow = typeof mcpTokens.$inferSelect;
