@@ -7,6 +7,13 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 interface TokenRecord {
@@ -352,16 +359,21 @@ export function McpSettingsScreen() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="mcp-token-expiry">Expires in</Label>
-                  <select
-                    id="mcp-token-expiry"
-                    value={expiresInDays}
-                    onChange={(event) => setExpiresInDays(Number(event.target.value))}
-                    className="h-9 rounded-sm border border-hairline bg-canvas px-3 font-mono text-micro text-ink"
+                  <Select
+                    value={String(expiresInDays)}
+                    onValueChange={(value) => {
+                      if (value) setExpiresInDays(Number(value));
+                    }}
                   >
-                    <option value={30}>30 days</option>
-                    <option value={90}>90 days</option>
-                    <option value={365}>365 days</option>
-                  </select>
+                    <SelectTrigger id="mcp-token-expiry" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="30">30 days</SelectItem>
+                      <SelectItem value="90">90 days</SelectItem>
+                      <SelectItem value="365">365 days</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <span className="font-mono text-micro tracking-[0.12em] text-ink-subtle uppercase">
