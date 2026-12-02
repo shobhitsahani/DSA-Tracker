@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build",
+  "buildCommand": "npx drizzle-kit push --force && npm run db:seed && npm run build",
   "installCommand": "npm ci",
   "framework": "nextjs"
 }
