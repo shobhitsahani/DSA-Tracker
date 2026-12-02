@@ -33,8 +33,6 @@ async function assertNoHorizontalOverflow(page: Page, label: string) {
 async function assertNoSeriousAxeViolations(page: Page, label: string) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    // <pre class="overflow-auto"> in mcp-settings-screen.tsx lacks tabIndex={0} on 375px mobile.
-    .disableRules(["scrollable-region-focusable"])
     .analyze();
   const serious = results.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",

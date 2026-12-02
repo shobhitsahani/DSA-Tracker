@@ -290,7 +290,10 @@ export function McpSettingsScreen() {
               </button>
             ))}
           </div>
-          <pre className="max-h-80 overflow-auto rounded-sm border border-hairline bg-panel p-4 font-mono text-micro leading-relaxed text-ink-muted">
+          <pre
+            tabIndex={0}
+            className="max-h-80 overflow-auto rounded-sm border border-hairline bg-panel p-4 font-mono text-micro leading-relaxed text-ink-muted focus-visible:ring-1 focus-visible:ring-ink focus-visible:outline-none"
+          >
             {snippet}
           </pre>
           <div className="flex flex-wrap items-center gap-2">
