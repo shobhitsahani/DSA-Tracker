@@ -76,20 +76,14 @@ Counts verified directly from `content/tracks/` and `content/dsa/index.ts`:
 
 ## 2. Screenshots
 
-Existing 3D and track captures are checked into [`scripts/screenshots/3d/`](scripts/screenshots/3d):
-
-| Surface                       | Dark (1440px)                                                            | Light (1440px)                                                             |
-| ----------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| **Landing (`TrackWorld` 3D)** | ![Home Dark](scripts/screenshots/3d/home-desktop-dark.png)               | ![Home Light](scripts/screenshots/3d/home-desktop-light.png)               |
-| **Backend Roadmap**           | ![Backend Dark](scripts/screenshots/3d/backend-desktop-dark.png)         | ![Backend Light](scripts/screenshots/3d/backend-desktop-light.png)         |
-| **AI Engineer Roadmap**       | ![AI Engineer Dark](scripts/screenshots/3d/ai-engineer-desktop-dark.png) | ![AI Engineer Light](scripts/screenshots/3d/ai-engineer-desktop-light.png) |
-
-To capture fresh full-page screenshots across `375px`, `768px`, and `1440px` viewports in `dark` and `light` themes against a running server:
+No binary screenshots are committed to the repository (`scripts/screenshots/` is gitignored). Capture fresh full-page screenshots across `375px`, `768px`, and `1440px` viewports in `dark` and `light` themes against a running server using [`scripts/screenshots.ts`](scripts/screenshots.ts):
 
 ```bash
 npm run screenshots
 # Optional overrides: SCREENSHOT_BASE_URL, SCREENSHOT_DIR, SCREENSHOT_PATHS="/,/backend,/dsa"
 ```
+
+Additional capture scripts in [`scripts/`](scripts): [`screenshots-3d.ts`](scripts/screenshots-3d.ts) (landing 3D world) and [`capture-header-screenshots.ts`](scripts/capture-header-screenshots.ts).
 
 ---
 
@@ -280,7 +274,7 @@ DSA-Tracker/
 │   ├── mcp/                    # auth.ts, http.ts, local-store.ts, oauth.ts, rate-limit.ts, scopes.ts, store.ts, tokens.ts
 │   └── theme/                  # color.ts, config.ts, generate.ts, theme-script.ts, tokens.ts
 ├── mcp/                        # Dual-transport MCP server (dsa-server.ts, runtime.ts, tools*.ts, resources.ts, prompts.ts, helpers.ts, dsa.ts, roadmap.ts)
-├── scripts/                    # generate-themes.ts, check-theme-colors.mjs, validate-mcp-curriculum.ts, mcp-smoke.ts, screenshots*.ts (+ scripts/screenshots/3d/)
+├── scripts/                    # generate-themes.ts, check-theme-colors.mjs, validate-mcp-curriculum.ts, mcp-smoke.ts, screenshots*.ts
 ├── store/                      # Zustand stores (roadmap-store.tsx, dsa-store.tsx, three-store.ts, ui-store.ts)
 ├── tests/                      # Vitest unit/integration tests + tests/e2e/ Playwright specs
 ├── types/                      # roadmap.ts, dsa.ts
@@ -725,7 +719,7 @@ npx drizzle-kit push --force && npm run db:seed && npm run build
 
 ### Migrations & Rollback
 
-- **Migrations**: Use `npm run db:migrate` for journaled migrations or `npx drizzle-kit push` when syncing `db/schema.ts` directly (see the orphan-migration note in [Section 6](#database-schema-23-tables-4-enums)).
+- **Migrations**: Use `npm run db:migrate` for journaled migrations or `npx drizzle-kit push` when syncing `db/schema.ts` directly (see the orphan-migration note in [Database Schema](#database-schema-23-active--1-deprecated-table-4-enums)).
 - **Rollback**: Re-deploy the previous Vercel deployment or revert the commit; deprecated columns (`topics.status`, `topics.notes`, `subtopics.done`, `settings`) are preserved in `db/schema.ts` as a rollback path.
 
 ---
