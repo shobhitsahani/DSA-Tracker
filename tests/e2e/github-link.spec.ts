@@ -54,7 +54,7 @@ test.describe("GitHub header link", () => {
     // Exact single source of truth URL
     await expect(githubLink).toHaveAttribute(
       "href",
-      "https://github.com/shobhitsahani/Backend-Roadmap",
+      "https://github.com/shobhitsahani/Roadmap-Tracker",
     );
     await expect(githubLink).toHaveAttribute("href", siteConfig.githubUrl);
 
