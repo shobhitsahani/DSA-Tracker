@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth/session";
 import { getDSASnapshot } from "@/lib/dsa/server";
 import { getRoadmapSnapshot } from "@/lib/roadmap-server";
 import { DSAStoreProvider } from "@/store/dsa-store";
+import { RoadmapStoreProvider } from "@/store/roadmap-store";
 
 export const metadata: Metadata = {
   title: {
@@ -25,9 +26,11 @@ async function DSALayoutBoundary({ children }: { children: ReactNode }) {
   ]);
 
   return (
-    <DSAStoreProvider initialSnapshot={snapshot} isAuthenticated={session !== null}>
-      <DSAShell trackSummaries={roadmap.tracks}>{children}</DSAShell>
-    </DSAStoreProvider>
+    <RoadmapStoreProvider initialSnapshot={roadmap} isAuthenticated={session !== null}>
+      <DSAStoreProvider initialSnapshot={snapshot} isAuthenticated={session !== null}>
+        <DSAShell trackSummaries={roadmap.tracks}>{children}</DSAShell>
+      </DSAStoreProvider>
+    </RoadmapStoreProvider>
   );
 }
 

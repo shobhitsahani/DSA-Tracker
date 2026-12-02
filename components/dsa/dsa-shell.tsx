@@ -17,16 +17,18 @@ import type { ReactNode } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { TrackSwitcherView } from "@/components/app/track-switcher";
 import { BrandMark, Wordmark } from "@/components/brand";
+import { CommandPalette } from "@/components/command/command-palette";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import { ProgressRing } from "@/components/progress-ring";
 import { ThemePicker } from "@/components/theme/theme-picker";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { dsaCurriculum } from "@/content/dsa";
 import { calculateOverallProgress } from "@/lib/dsa/progress";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
+import { useUiStore } from "@/store/ui-store";
 import type { TrackSummary } from "@/types/roadmap";
 
 const DSA_NAV_ITEMS = [
@@ -98,6 +100,7 @@ export function DSAShell({
 }) {
   const pathname = usePathname();
   const snapshot = useDSAStore((state) => state.snapshot);
+  const setCommandOpen = useUiStore((state) => state.setCommandOpen);
   const overall = calculateOverallProgress(dsaCurriculum, snapshot);
   const switcherItems = trackSummaries.map((track) => ({
     slug: track.slug,
@@ -138,6 +141,23 @@ export function DSAShell({
               {overall.problems.solved}/{overall.problems.total} solved
             </span>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="⌘K — open the command palette"
+            title="Command palette (Ctrl+K)"
+            className="hidden px-2.5 md:inline-flex"
+            onClick={() => setCommandOpen(true)}
+          >
+            <span
+              aria-hidden="true"
+              className="font-mono text-micro tracking-[0.08em] not-italic"
+            >
+              ⌘K
+            </span>
+          </Button>
 
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 lg:gap-3">
             <TrackSwitcherView
@@ -209,6 +229,8 @@ export function DSAShell({
       <main id="main" className="mx-auto max-w-[1440px] px-4 pb-24 md:px-10 md:pb-16">
         {children}
       </main>
+
+      <CommandPalette />
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-canvas px-4 py-2 md:hidden">
         <TrackSwitcherView items={switcherItems} activeSlug="dsa" variant="mobile" />

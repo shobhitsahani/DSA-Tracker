@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowUpRightIcon,
@@ -28,9 +28,11 @@ import {
   getProblemProgress,
   isProblemSolved,
 } from "@/lib/dsa/progress";
+import { recordDSACommandRecent } from "@/lib/dsa/command-recents";
 import { phaseBadgeVariant } from "@/lib/phase-color";
 import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
+import { useUiStore } from "@/store/ui-store";
 import type { DSASnapshot, ProblemStatus } from "@/types/dsa";
 import { PROBLEM_STATUS_LABELS, ProblemDetailDrawer } from "./problem-detail-drawer";
 
@@ -84,11 +86,30 @@ export function PracticeScreen() {
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [phaseFilter, setPhaseFilter] = useState<string>(initialPhaseParam ?? "all");
   const [sortBy, setSortBy] = useState<SortKey>("id");
-  const [selectedProblemId, setSelectedProblemId] = useState<number | null>(() => {
-    if (!initialProblemParam) return null;
+  const selectedProblemId = useUiStore((state) => state.dsaProblemId);
+  const setSelectedProblemId = useUiStore((state) => state.setDsaProblemId);
+
+  useEffect(() => {
+    if (!initialProblemParam) {
+      setSelectedProblemId(null);
+      return;
+    }
     const parsed = Number.parseInt(initialProblemParam, 10);
-    return Number.isFinite(parsed) ? parsed : null;
-  });
+    if (Number.isFinite(parsed)) setSelectedProblemId(parsed);
+  }, [initialProblemParam, setSelectedProblemId]);
+
+  const handleOpenProblem = (problemId: number) => {
+    setSelectedProblemId(problemId);
+    const problem = dsaProblemById.get(problemId);
+    if (!problem) return;
+    recordDSACommandRecent({
+      id: `problem-${problem.id}`,
+      kind: "problem",
+      label: `#${problem.id} ${problem.title}`,
+      href: `/dsa/practice?problem=${problem.id}`,
+      problemId: problem.id,
+    });
+  };
 
   const summary = useMemo(
     () => calculateProblemProgress(dsaCurriculum.problems, snapshot),
@@ -338,7 +359,7 @@ export function PracticeScreen() {
                   problems={problems}
                   snapshot={snapshot}
                   pending={pending !== null}
-                  onOpenProblem={setSelectedProblemId}
+                  onOpenProblem={handleOpenProblem}
                   onToggleBookmark={handleToggleBookmark}
                 />
               </section>
@@ -351,7 +372,7 @@ export function PracticeScreen() {
             problems={filteredProblems}
             snapshot={snapshot}
             pending={pending !== null}
-            onOpenProblem={setSelectedProblemId}
+            onOpenProblem={handleOpenProblem}
             onToggleBookmark={handleToggleBookmark}
           />
         </div>
@@ -361,7 +382,7 @@ export function PracticeScreen() {
         key={selectedProblem?.id ?? "closed"}
         problem={selectedProblem}
         onClose={() => setSelectedProblemId(null)}
-        onSelectProblem={setSelectedProblemId}
+        onSelectProblem={handleOpenProblem}
       />
     </div>
   );

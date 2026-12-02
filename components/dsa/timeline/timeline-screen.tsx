@@ -270,7 +270,10 @@ export function DSATimelineScreen() {
         </div>
       </section>
 
-      <section className="rounded-sm border border-hairline bg-panel p-5">
+      <section
+        id="dsa-schedule"
+        className="scroll-mt-24 rounded-sm border border-hairline bg-panel p-5"
+      >
         <h2 className="font-mono text-caption tracking-[0.14em] text-ink uppercase">
           Schedule configuration
         </h2>
@@ -431,8 +434,9 @@ export function DSATimelineScreen() {
             return (
               <div
                 key={week.weekNumber}
+                id={isCurrent ? "dsa-current-week" : undefined}
                 className={cn(
-                  "flex flex-wrap items-center justify-between gap-4 py-3.5",
+                  "flex scroll-mt-24 flex-wrap items-center justify-between gap-4 py-3.5",
                   isCurrent && "-mx-3 rounded-sm bg-raised px-3",
                 )}
               >
