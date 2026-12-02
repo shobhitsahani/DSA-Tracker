@@ -1,8 +1,7 @@
 import { z } from "zod";
 
-import { isDatabaseConfigured } from "@/db";
 import { getSession } from "@/lib/auth/session";
-import { databaseUnavailable, jsonResponse, noStoreHeaders } from "@/lib/mcp/http";
+import { jsonResponse, noStoreHeaders } from "@/lib/mcp/http";
 import { checkMcpRateLimit } from "@/lib/mcp/rate-limit";
 import {
   DEFAULT_MCP_SCOPES,
@@ -26,8 +25,6 @@ const createTokenSchema = z.object({
 });
 
 export async function GET(): Promise<Response> {
-  if (!isDatabaseConfigured()) return databaseUnavailable();
-
   const session = await getSession();
   if (!session) {
     return jsonResponse({ error: "unauthorized" }, { status: 401 });
@@ -52,8 +49,6 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isDatabaseConfigured()) return databaseUnavailable();
-
   const session = await getSession();
   if (!session) {
     return jsonResponse({ error: "unauthorized" }, { status: 401 });

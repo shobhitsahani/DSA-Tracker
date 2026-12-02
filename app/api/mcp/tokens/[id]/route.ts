@@ -1,6 +1,5 @@
-import { isDatabaseConfigured } from "@/db";
 import { getSession } from "@/lib/auth/session";
-import { databaseUnavailable, jsonResponse } from "@/lib/mcp/http";
+import { jsonResponse } from "@/lib/mcp/http";
 import { revokeUserMcpToken } from "@/lib/mcp/store";
 
 export const runtime = "nodejs";
@@ -10,8 +9,6 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  if (!isDatabaseConfigured()) return databaseUnavailable();
-
   const session = await getSession();
   if (!session) {
     return jsonResponse({ error: "unauthorized" }, { status: 401 });
