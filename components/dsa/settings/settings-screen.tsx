@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ChangeEvent } from "react";
 import {
+  ArrowRightIcon,
   DownloadIcon,
   FolderInputIcon,
   RotateCcwIcon,
@@ -28,7 +30,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -39,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { dsaCurriculum } from "@/content/dsa";
 import { createDSABackupFile, parseDSABackupFile } from "@/lib/dsa/backup";
+import { cn } from "@/lib/utils";
 import { useDSAStore } from "@/store/dsa-store";
 import type { StudyGoalSettings } from "@/types/dsa";
 
@@ -366,7 +369,7 @@ export function DSASettingsScreen() {
         </div>
       </section>
 
-      <section className="grid gap-6 pb-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+      <section className="grid gap-6 border-b border-hairline pb-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
         <div>
           <p className="font-mono text-micro tracking-[0.12em] text-ink-subtle uppercase">
             03 / Data & backup
@@ -475,6 +478,39 @@ export function DSASettingsScreen() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="dsa-mcp-settings"
+        className="grid gap-6 pb-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10"
+      >
+        <div>
+          <p className="font-mono text-micro tracking-[0.12em] text-ink-subtle uppercase">
+            04 / MCP &amp; Agents
+          </p>
+          <h2
+            id="dsa-mcp-settings"
+            className="mt-2 font-display text-title-sm font-semibold text-ink"
+          >
+            Connect AI tools
+          </h2>
+        </div>
+
+        <div className="space-y-4 rounded-sm border border-hairline bg-panel p-5">
+          <p className="font-sans text-body text-ink-muted">
+            Connect Claude Desktop, Cursor, or VS Code to read and log DSA progress over
+            the remote MCP server, manage API tokens, and review agent access.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/settings/mcp"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}
+            >
+              Open MCP &amp; Agents
+              <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>

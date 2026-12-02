@@ -8,6 +8,7 @@ import {
   DownloadIcon,
   HouseIcon,
   LineChartIcon,
+  PlugIcon,
   RouteIcon,
   RulerIcon,
   SettingsIcon,
@@ -175,6 +176,13 @@ export function CommandPalette() {
             >
               <SettingsIcon aria-hidden="true" />
               Go to Settings
+            </CommandItem>
+            <CommandItem
+              value="Go to MCP & Agents mcp agents tokens settings"
+              onSelect={() => runCommand(() => router.push("/settings/mcp"))}
+            >
+              <PlugIcon aria-hidden="true" />
+              Go to MCP &amp; Agents
             </CommandItem>
             <CommandItem
               value="Open GitHub repository github source code repo"
