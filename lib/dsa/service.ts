@@ -527,6 +527,7 @@ export async function updateDSAProblemMeta(
     codeSnippet?: string;
     bookmarked?: boolean;
     status?: ProblemStatus;
+    nextReviewAt?: string | null;
   },
   ownerIdOrOpts?: string | DSAServiceOptions,
 ): Promise<DSASnapshot> {
@@ -559,6 +560,8 @@ export async function updateDSAProblemMeta(
             personalNotes: input.personalNotes ?? prev.personalNotes,
             codeSnippet: input.codeSnippet ?? prev.codeSnippet,
             bookmarked: input.bookmarked ?? prev.bookmarked,
+            nextReviewAt:
+              input.nextReviewAt !== undefined ? input.nextReviewAt : prev.nextReviewAt,
           },
         },
         dailyActivity,

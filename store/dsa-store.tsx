@@ -50,6 +50,7 @@ type DSAState = {
       codeSnippet?: string;
       bookmarked?: boolean;
       status?: ProblemStatus;
+      nextReviewAt?: string | null;
     },
   ) => Promise<void>;
   logProblemAttempt: (
@@ -181,6 +182,10 @@ export function createDSAStore(
             codeSnippet: input.codeSnippet ?? prevProg.codeSnippet,
             bookmarked: input.bookmarked ?? prevProg.bookmarked,
             status: input.status ?? prevProg.status,
+            nextReviewAt:
+              input.nextReviewAt !== undefined
+                ? input.nextReviewAt
+                : prevProg.nextReviewAt,
           },
         },
       };

@@ -11,6 +11,7 @@ const updateProblemMetaSchema = z.object({
   codeSnippet: z.string().max(50_000).optional(),
   bookmarked: z.boolean().optional(),
   status: problemStatusSchema.optional(),
+  nextReviewAt: z.iso.datetime().nullable().optional(),
 });
 
 export async function PATCH(
